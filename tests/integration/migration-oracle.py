@@ -385,7 +385,7 @@ def compatibility(candidate, reference, staging):
             evidence.mkdir()
             with tempfile.TemporaryDirectory(prefix="lab-migration-01-", dir=staging) as tmp:
                 root = Path(tmp)
-                (root / "lab.owner").write_text("LAB-MIGRATION-01\\n", encoding="ascii")
+                (root / "lab.owner").write_text("LAB-MIGRATION-01\n", encoding="ascii")
                 db = root / "fixture.sqlite3"
                 child(first, root, evidence, journal, "init")
                 before = read_state(db, evidence, "01-baseline")
