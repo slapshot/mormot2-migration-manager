@@ -38,14 +38,17 @@ run() {
   uname -srmo
   git rev-parse HEAD
   git status --short --branch
+  echo "===== STATIC PREFLIGHT ====="
+  python3 scripts/preflight.py
   echo "===== BUILD $PROFILE ====="
   bash scripts/build.sh all
   TEST="$ROOT/build/bin/migration-tests/migration-tests"
   BENCH="$ROOT/build/bin/migration-bench/migration-bench"
   DEMO="$ROOT/build/bin/migration-demo/migration-demo"
   MULTI="$ROOT/build/bin/migration-multi/migration-multi"
-  export MM_EXPECT_SQLITE_VERSION="$(HEAPTRC="log=$STAGE/version.heap.log" "$TEST" --sqlite-version)"
-  export MM_EXPECT_SQLITE_SOURCE_ID="$(HEAPTRC="log=$STAGE/source.heap.log" "$TEST" --sqlite-source-id)"
+  MM_EXPECT_SQLITE_VERSION="$(HEAPTRC="log=$STAGE/version.heap.log" "$TEST" --sqlite-version)"
+  MM_EXPECT_SQLITE_SOURCE_ID="$(HEAPTRC="log=$STAGE/source.heap.log" "$TEST" --sqlite-source-id)"
+  export MM_EXPECT_SQLITE_VERSION MM_EXPECT_SQLITE_SOURCE_ID
   [[ -n "$MM_EXPECT_SQLITE_SOURCE_ID" ]]
   python3 - "$MM_EXPECT_SQLITE_VERSION" "${MM_REQUIRED_SQLITE_VERSION:-}" <<'PY'
 import re,sys
@@ -63,7 +66,8 @@ PY
   echo "Native SQLite: $MM_EXPECT_SQLITE_VERSION / $MM_EXPECT_SQLITE_SOURCE_ID"
   echo "===== NATIVE TESTS (HeapTrc) ====="
   mkdir "$STAGE/native-work"
-  (cd "$STAGE/native-work"; HEAPTRC="log=$STAGE/native-suite.heap.log" "$TEST")
+  (cd "$STAGE/native-work"; HEAPTRC="log=$STAGE/native-suite.heap.log" "$TEST") | tee "$STAGE/native-suite.log"
+  python3 scripts/preflight.py --native-log "$STAGE/native-suite.log"
   grep -E '^[[:space:]]*0 unfreed memory blocks' "$STAGE/native-suite.heap.log"
   echo "===== RELEASE SYMBOL AUDIT ====="
   nm "$TEST" > "$STAGE/native-symbols.log"
