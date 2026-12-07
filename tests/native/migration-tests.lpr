@@ -5,7 +5,7 @@ program MigrationNativeTests;
 uses cthreads, SysUtils, BaseUnix,
   mormot.core.base, mormot.core.test, mormot.db.raw.sqlite3,
   mormot.db.raw.sqlite3.static, mmigration.tests.native,
-  mmigration.tests.fixture;
+  mmigration.tests.fixture, mmigration.tests.contracts;
 
 type
   TMigrationSuite = class(TSynTestsLogged)
@@ -16,6 +16,7 @@ type
 procedure TMigrationSuite.Migration;
 begin
   AddCase(TMigrationManagerTests);
+  AddCase(TMigrationContractTests);
 end;
 
 procedure PrintRuntime(const Sql: RawUtf8);
