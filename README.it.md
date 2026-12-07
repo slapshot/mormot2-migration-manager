@@ -1,0 +1,41 @@
+# mORMot2 Migration Manager
+
+**Componente indipendente in fase pre-release — candidato privato.**
+
+[English](README.md) · [Manuale tecnico](docs/TECHNICAL-MANUAL.it.md) · [Technical manual](docs/TECHNICAL-MANUAL.md)
+
+Motore leggero di migrazioni SQLite versionate per Object Pascal e mORMot2, indipendente dal dominio, dall'ORM e dalla GUI. Registry lineare e immutabile, checksum SHA256, transazione per singolo passo, controlli SQL, integrità e FK, ledger e versione atomici, baseline esplicita, report tipizzato/JSON. Non genera automaticamente differenze di schema distruttive.
+
+L'implementazione originale è stata sottoposta a test nativi, oracle indipendente, crash e stress fino a cinque milioni di record. I numeri storici sono riportati nel [documento benchmark](docs/benchmarks.md); il nuovo componente standalone non è ancora compilato o qualificato.
+
+## Compilazione e gate
+
+Linux x86_64, FPC 3.2.5, mORMot2 al pin `ead6470c0c4abba78c11ca8bc157e5cfee804972`, Python 3, GNU time, binutils, git, Bash, flock, tar/xz. La campagna concorrente WAL richiede per prudenza SQLite >=3.51.3; lo static upstream del pin è 3.51.2. Il percorso dinamico indipendente è candidato, da qualificare.
+
+```bash
+export MM_MORMOT_DIR=/percorso/assoluto/mORMot2
+export FPC_BIN="$(command -v fpc)"
+export MM_SQLITE_MODE=dynamic
+bash scripts/gate.sh
+MM_PROFILE=full bash scripts/gate.sh
+```
+
+Per replicare il profilo statico originale, impostare `MM_SQLITE_MODE=static` e `MM_SQLITE_SOURCE_DIR` alla snapshot verificata 3.51.3. Manifest, revisione effettiva e oggetto sono controllati. Nessun download o patch automatica. Dettagli nel [profilo di compatibilità](docs/compatibility.md).
+
+Gli archivi privati sono in `build/evidence/MM-smoke.tar.xz` e `MM-full.tar.xz`. Il gate opzionale con binario di riferimento verifica compatibilità bidirezionale su fixture fisiche. Non vengono usati database reali.
+
+## Esempio pratico
+
+```bash
+bash scripts/build.sh examples
+ROOT="$PWD"
+mkdir -p build/demo
+DEMO_DIR="$(mktemp -d "$ROOT/build/demo/inventory.XXXXXX")"
+(cd "$DEMO_DIR"; "$ROOT/build/bin/migration-demo/migration-demo")
+```
+
+Il programma crea un inventario v1 sintetico, lo valida, crea il baseline, migra a v2 e v3 e verifica che la ripetizione non alteri il ledger. [Sorgente comune](examples/common/mmigration.example.inventory.pas); [esempio multi-database](examples/multiple-databases/README.md) con due clienti indipendenti. Il caller possiede connessione/registry, backup e lease. Liberare prima il manager. SQL revisionato, mai input utente.
+
+## Stato
+
+Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Gate nuovo, review indipendente, Debian 13, compatibilità e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.

@@ -1,0 +1,3 @@
+# Security and safe use
+
+Only trusted reviewed migration SQL is supported. Never pass SQL from user input or arbitrary files without an explicit trust/review process. The engine does not authorize users, sandbox SQL, encrypt DBs or manage backups. Use a private database root, a suitable maintenance lease, correct file/URI handling and verified backups. Do not expose raw operational logs or database paths. SHA-256 definition checks are consistency checks, not signatures. Report suspected security defects privately to the repository maintainer; do not attach customer databases, secrets or raw production logs. Public reporting contact and support policy will be decided before release.
