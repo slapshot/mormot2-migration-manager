@@ -8,12 +8,6 @@ interface
 uses mormot.core.base, mormot.db.raw.sqlite3,
   mormot.ext.migration.backend, mormot.ext.migration;
 
-const
-  SQLITE_HISTORY_DDL: RawUtf8 = 'CREATE TABLE SchemaMigration(' +
-    'ToVersion INTEGER PRIMARY KEY,FromVersion INTEGER NOT NULL,' +
-    'MigrationId TEXT NOT NULL UNIQUE,DefinitionHash TEXT NOT NULL,' +
-    'AppliedAtUtc TEXT NOT NULL,DurationMs INTEGER NOT NULL CHECK(DurationMs>=0),' +
-    'BuildId TEXT NOT NULL,CHECK(FromVersion<=ToVersion)) STRICT';
 
 type
   TSqliteMigrationBackend = class(TMigrationBackend)
@@ -59,6 +53,14 @@ type
 implementation
 
 uses SysUtils;
+
+const
+  SQLITE_HISTORY_DDL: RawUtf8 = 'CREATE TABLE SchemaMigration(' +
+    'ToVersion INTEGER PRIMARY KEY,FromVersion INTEGER NOT NULL,' +
+    'MigrationId TEXT NOT NULL UNIQUE,DefinitionHash TEXT NOT NULL,' +
+    'AppliedAtUtc TEXT NOT NULL,DurationMs INTEGER NOT NULL CHECK(DurationMs>=0),' +
+    'BuildId TEXT NOT NULL,CHECK(FromVersion<=ToVersion)) STRICT';
+
 
 type
   TSqliteMigrationHistoryReader = class(TMigrationHistoryReader)

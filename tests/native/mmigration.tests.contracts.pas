@@ -19,6 +19,8 @@ type
     procedure RejectConnectionPolicy;
     procedure RejectSealedRegistry;
     procedure RejectLedgerGapAndObjects;
+    procedure BackendBoundary;
+    procedure InstanceFaultIsolation;
   end;
 
 implementation
@@ -205,6 +207,99 @@ begin
       finally M.Free; end;
     finally R.Free; end;
   finally Db.Free; end;
+end;
+
+procedure TMigrationContractTests.BackendBoundary;
+var Db: TSqlDataBase; R, Wrong: TMigrationRegistry;
+    B: TSqliteMigrationBackend; M: TDatabaseMigrationManager;
+    S: TMigrationStatus; Denied: Boolean;
+begin
+  Db := NewFixture;
+  try
+    B := TSqliteMigrationBackend.Create(Db);
+    try
+      Wrong := TMigrationRegistry.Create('contract-fixture',1234567,1,
+        'contract-fixture-v1','another-ledger-format');
+      try
+        Denied := False;
+        try
+          M := TDatabaseMigrationManager.Create(B,Wrong,'contract-test');
+          M.Free;
+        except
+          on E: Exception do
+          begin
+            Denied := True;
+            CheckEqual(E.Message,'Migration ledger identity mismatch');
+          end;
+        end;
+        Check(Denied,'Mismatched ledger identity rejected');
+        Wrong.Add('first',1,2,['SELECT 1'],['SELECT 1']);
+        CheckEqual(Wrong.TargetVersion,2,'Failed construction did not seal registry');
+        Check(not B.TransactionActive);
+        Check(not B.HasHistory);
+      finally Wrong.Free; end;
+      R := TMigrationRegistry.Create('contract-fixture',1234567,1,
+        'contract-fixture-v1',B.LedgerIdentity);
+      try
+        R.Add('first',1,2,['SELECT 1'],['SELECT 1']);
+        M := TDatabaseMigrationManager.Create(B,R,'contract-test');
+        try
+          M.Baseline;
+          M.Apply;
+          S := M.Inspect;
+          CheckEqual(S.CurrentVersion,2);
+          Check(S.HasHistory);
+        finally M.Free; end;
+        CheckEqual(B.CurrentVersion,2,'Core manager borrows adapter');
+      finally R.Free; end;
+    finally B.Free; end;
+    Check(not Db.TransactionActive,'Adapter borrows database');
+  finally Db.Free; end;
+end;
+
+procedure TMigrationContractTests.InstanceFaultIsolation;
+var A, B: TSqlDataBase; R: TSqliteMigrationRegistry;
+    MA, MB: TSqliteMigrationManager; S: TMigrationStatus;
+    Denied: Boolean;
+begin
+  A := NewFixture;
+  try
+    B := NewFixture;
+    try
+      R := NewRegistry;
+      try
+        R.Add('first',1,2,['UPDATE Item SET Name=''changed'' WHERE ID=1'],['SELECT 1']);
+        MA := TSqliteMigrationManager.Create(A,R,'contract-test');
+        try
+          MB := TSqliteMigrationManager.Create(B,R,'contract-test');
+          try
+            MA.Baseline;
+            MB.Baseline;
+            MA.SetMigrationCommitTestFailure(True);
+            MB.Apply;
+            S := MB.Inspect;
+            CheckEqual(S.CurrentVersion,2,'Fault is not shared with another manager');
+            Denied := False;
+            try MA.Apply; except
+              on E: Exception do
+              begin
+                Denied := True;
+                CheckEqual(E.Message,'Injected migration commit failure');
+              end;
+            end;
+            Check(Denied);
+            Check(not A.TransactionActive);
+            S := MA.Inspect;
+            CheckEqual(S.CurrentVersion,1);
+            MA.SetMigrationCommitTestFailure(False);
+            MA.Apply;
+            S := MA.Inspect;
+            CheckEqual(S.CurrentVersion,2);
+          finally MB.Free; end;
+        finally MA.Free; end;
+      finally R.Free; end;
+    finally B.Free; end;
+  finally A.Free; end;
 end;
 
 end.

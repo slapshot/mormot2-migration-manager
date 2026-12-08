@@ -75,7 +75,7 @@ PY
   for exe in "$DEMO" "$MULTI"; do
     nm "$exe" > "$STAGE/$(basename "$exe").symbols.log"
     grep -i 'TSQLITEMIGRATIONMANAGER' "$STAGE/$(basename "$exe").symbols.log" >/dev/null
-    if grep -Ei 'SETMIGRATIONTESTPROBE|SETMIGRATIONCOMMITTESTFAILURE|NOTIFYMIGRATIONTESTPOINT|FAILMIGRATIONCOMMIT' "$STAGE/$(basename "$exe").symbols.log"; then
+    if grep -Ei 'SETMIGRATIONTESTPROBE|SETMIGRATIONCOMMITTESTFAILURE|NOTIFYMIGRATIONTESTPOINT|FAILMIGRATIONCOMMIT|FFAILCOMMIT|FTESTPROBE' "$STAGE/$(basename "$exe").symbols.log"; then
       echo "Test hooks in ordinary build"; return 1
     fi
   done

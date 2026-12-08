@@ -72,14 +72,14 @@ type
     FBackend: TMigrationBackend;
     FRegistry: TMigrationRegistry;
     FBuild: RawUtf8;
-    procedure BeginWrite;
-    procedure FinishWrite;
-    procedure ExecuteStep(Step: TDatabaseMigration);
     {$ifdef MM_NATIVE_TESTS}
     FTestProbe: TMigrationTestProbe;
     FFailCommit: Boolean;
     procedure NotifyMigrationTestPoint(Point: TMigrationTestPoint; StatementNumber: Integer);
     {$endif}
+    procedure BeginWrite;
+    procedure FinishWrite;
+    procedure ExecuteStep(Step: TDatabaseMigration);
     procedure ValidateHistory(Current: Integer);
     procedure RecordSuccess(const Id, Hash: RawUtf8; FromVersion, ToVersion: Integer;
       Duration: Int64);

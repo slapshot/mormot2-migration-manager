@@ -1,5 +1,8 @@
 # mORMot2 Migration Manager — Technical Manual
 
+**Historical manual of baseline 94a1713.** The refactoring candidate and canonical units are documented in [Backend boundary](backend-boundary.md). Legacy SQLite APIs remain available through aliases; test hooks are now per-instance.
+
+
 **Architecture, contracts, implementation and experimental validation**  
 Edition 0.1, candidate, 7 December 2026  
 [Italiano](TECHNICAL-MANUAL.it.md) · [Project README](../README.md)

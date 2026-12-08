@@ -16,7 +16,7 @@ Schema creation is not the same as schema evolution. Applications need repeatabl
 - Independent databases can use independent connections; no distributed transaction.
 - Native mORMot2 tests, independent SQL oracle, deterministic process crash, stress and concurrency harness.
 
-The original engine has experimental evidence (see [benchmarks](docs/benchmarks.md)); the newly extracted standalone candidate has not yet been compiled or run. No guarantee of production readiness or Delphi/Windows support.
+The extracted baseline (94a1713) passed standalone smoke/full campaigns on the two upstream revisions described in the qualification evidence. The refactored candidate on this branch is not yet compiled or qualified. See [benchmarks](docs/benchmarks.md) for historical results. No guarantee of production readiness or Delphi/Windows support.
 
 ## Quick start
 

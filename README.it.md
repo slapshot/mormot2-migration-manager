@@ -6,7 +6,7 @@
 
 Motore leggero di migrazioni SQLite versionate per Object Pascal e mORMot2, indipendente dal dominio, dall'ORM e dalla GUI. Registry lineare e immutabile, checksum SHA256, transazione per singolo passo, controlli SQL, integrità e FK, ledger e versione atomici, baseline esplicita, report tipizzato/JSON. Non genera automaticamente differenze di schema distruttive.
 
-L'implementazione originale è stata sottoposta a test nativi, oracle indipendente, crash e stress fino a cinque milioni di record. I numeri storici sono riportati nel [documento benchmark](docs/benchmarks.md); il nuovo componente standalone non è ancora compilato o qualificato.
+L'implementazione originale è stata sottoposta a test nativi, oracle indipendente, crash e stress fino a cinque milioni di record. I numeri storici sono riportati nel [documento benchmark](docs/benchmarks.md); la baseline standalone 94a1713 ha superato smoke e full gate su due revisioni ufficiali mORMot2. Il candidato dopo refactoring non è ancora compilato o qualificato.
 
 ## Compilazione e gate
 
