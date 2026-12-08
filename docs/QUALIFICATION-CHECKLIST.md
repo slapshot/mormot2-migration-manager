@@ -7,9 +7,10 @@
 - [x] A/B performance comparison: 40 verified workloads.
 - [ ] Independent review and remediation.
 - [x] Standalone external-consumer project, [MM-03 evidence](evidence-MM-03.md).
-- [ ] Original product runner / exact product registry compatibility and isolated product integration.
+- [x] Original product registry compatibility and isolated product integration (MM-04; see README qualification status).
 - [ ] Debian 13 and other build profiles.
 - [ ] PostgreSQL implementation and its own qualification.
-- [ ] License and public release approval.
+- [x] Owner-approved tri-license and documentation license; see [LICENSE](../LICENSE.md).
+- [ ] Formal versioned release approval and final publication audit.
 
 Evidence: [MM-02 milestone](evidence-MM-02.md). Internal milestone only; no production DBs or public tag implied.

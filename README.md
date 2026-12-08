@@ -57,6 +57,18 @@ For new application integration, use `mormot.ext.migration.types`, `mormot.ext.m
 
 Generate a separate application with a pinned Git submodule: [external consumer template](examples/consumer/README.md). Unlike the internal examples, it builds solely against its own dependency checkout. [MM-03 consumer qualification](docs/evidence-MM-03.md) passed for the recorded environment.
 
-## Status and license
+## Qualification status
 
-No release, tag or publication has been approved. Independent review, original product compatibility, Debian 13 and license selection are pending. [License status](LICENSE-PENDING.md). This is not an official Synopse project; mORMot2 is an external dependency, governed by its own license.
+- MM-02: 113 native assertions, 78 stress scenarios, 16 process-kill tests, four bidirectional standalone compatibility cases and 40 alternating A/B workloads. No material median regression observed in the four tested A/B scenarios ([evidence](docs/evidence-MM-02.md)).
+- MM-03: independent inventory consumer via pinned Git submodule, DELETE/WAL, actual uniqueness failure, rollback/retry/replay; 19 normal process exits with zero HeapTrc unfreed blocks ([evidence](docs/evidence-MM-03.md)).
+- MM-04: integrated into an existing application, replacing its duplicated engine. 2,029 native product assertions and 55 black-box tests passed. Historical qualification on three existing databases preserved all 16 ledger records; a new test-only migration on each isolated copy passed rollback, retry and replay. Original database hashes were unchanged. Manual GUI smoke passed on restored data. These are consumer-level results, not additional standalone library assertions.
+
+Qualified profile: Linux x86-64, FPC 3.2.5, official upstream mORMot2 18b2c462, dynamic SQLite 3.54.1. PostgreSQL is planned; no PostgreSQL backend is available yet. Independent review, Debian 13, other compilers/platforms and a formal release remain pending.
+
+## Namespace
+
+The `mormot.ext.*` convention follows flydev's proposal for independent extensions in [this Synopse forum discussion](https://synopse.info/forum/viewtopic.php?id=7572). See [architecture and UML](docs/architecture.md).
+
+## License
+
+Open source under the same disjunctive MPL 1.1+/GPL 2.0+/LGPL 2.1+ (Free Pascal linking exception) scheme as mORMot2. Documentation: GPL 3.0 only. See [licensing terms and full texts](LICENSE.md). This is an independent development milestone, not an official Synopse project or a tagged release.

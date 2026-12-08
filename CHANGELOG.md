@@ -1,5 +1,11 @@
 # Changelog
 
+## Licensing and MM-04 adoption — 2026-12-08
+
+- Adopt upstream-style MPL/GPL/LGPL tri-license, Free Pascal linking exception, and GPL 3.0 documentation license.
+- Record qualified application integration, historical ledger compatibility and GUI smoke.
+- Documentation/license change only; no migration engine behavior changes.
+
 ## MM-03 — Namespace cleanup and independent consumer (2026-12-08)
 
 - Remove unused pre-release compatibility units; use canonical `mormot.ext.migration.*` names only.

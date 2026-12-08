@@ -14,7 +14,7 @@ This is an author-side static review, not independent review or execution. The o
 | R08 | Public use of static dependency built against different SQLite revision | Fail closed at build/gate; version + source ID + provenance; no unqualified WAL race |
 | R09 | Report string encoding, prepared statement lifetime and exception paths | Preserve code; independent review plus native and integration checks |
 | R10 | Hooks accidentally in release | Separate outputs and macro; symbol audit in gate |
-| R11 | Public licensing and attribution | Owner decision pending; no public distribution |
+| R11 | Public licensing and attribution | Tri-license selected by owner on 2026-12-08; attribution audit remains part of release review |
 | R12 | Compatibility after unit relocation | Exact engine source comparison after normalizing names/comments, independent hash oracle, old/new physical DB test |
 
-No change to the original application's repository. Full and standalone compatibility campaigns passed (see [MM-02](evidence-MM-02.md)); Debian 13, independent review and exact product compatibility remain required. Do not treat 2024 product assertions as library assertions. No source-level claim of Delphi support until tested.
+No change to the original application's repository. Full and standalone compatibility campaigns passed (see [MM-02](evidence-MM-02.md)); Original product compatibility passed in MM-04 (see README); Debian 13 and independent review remain required. Do not treat 2024 product assertions as library assertions. No source-level claim of Delphi support until tested.

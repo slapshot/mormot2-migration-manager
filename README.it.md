@@ -45,6 +45,18 @@ Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mor
 
 [Template MM-03](examples/consumer/README.md): genera un repository Git separato, con submodule fissato e test di migrazione su inventario sintetico. La [qualifica MM-03](docs/evidence-MM-03.md) è superata nel profilo documentato.
 
-## Stato
+## Stato della qualificazione
 
-Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Review indipendente, Debian 13, compatibilità con il prodotto originale e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.
+- MM-02: 113 asserzioni native, 78 scenari stress, 16 test di terminazione del processo, quattro casi di compatibilità bidirezionale standalone e 40 workload A/B alternati. Nessuna regressione mediana materialmente rilevante nei quattro scenari misurati ([evidenze](docs/evidence-MM-02.md)).
+- MM-03: consumer inventario indipendente con Git submodule fissato, DELETE/WAL, errore UNIQUE reale, rollback, retry e replay; 19 processi conclusi con zero blocchi residui HeapTrc ([evidenze](docs/evidence-MM-03.md)).
+- MM-04: integrazione in un'applicazione esistente, sostituendo il motore duplicato. Superate 2.029 asserzioni native del prodotto e 55 test black-box. Qualifica su tre database esistenti: tutte le 16 righe storiche conservate, nuove migrazioni di prova sulle copie isolate con rollback, retry e replay. Hash dei database originali invariati; smoke GUI su dati ripristinati superato. Questi sono risultati del prodotto consumer, non asserzioni aggiuntive della libreria.
+
+Profilo qualificato: Linux x86-64, FPC 3.2.5, mORMot2 ufficiale 18b2c462, SQLite 3.54.1 dinamica. PostgreSQL è pianificato, non ancora implementato. Restano review indipendente, Debian 13, altri compilatori/piattaforme e release formale.
+
+## Namespace
+
+La convenzione `mormot.ext.*` segue la proposta di flydev per le estensioni indipendenti, discussa nel [forum Synopse](https://synopse.info/forum/viewtopic.php?id=7572). Vedere [architettura e UML](docs/architecture.md).
+
+## Licenza
+
+Open source con la stessa tripla licenza disgiuntiva di mORMot2: MPL 1.1+, GPL 2.0+ oppure LGPL 2.1+ con eccezione di linking Free Pascal. Documentazione GPL 3.0. [Termini e testi integrali](LICENSE.md). Milestone di sviluppo indipendente, non estensione ufficiale Synopse né release con tag.
