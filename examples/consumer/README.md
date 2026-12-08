@@ -12,4 +12,4 @@ bash scripts/gate.sh
 
 Requires Git network access for the initial submodule fetch and local Git commit identity. The generator creates a new local repository, records `.gitmodules` and gitlink at 56b696a55e5273ecd34ac5dcdd4fca1a894025b3, and commits its initial source. No remote repository is created; a failed setup leaves its directory for inspection. Subsequent build uses only the pinned submodule and the explicitly configured official mORMot2 checkout. See [consumer README](template/README.md) and [Italiano](template/README.it.md).
 
-No dependency on the component development checkout after generation. The same submodule technique will be used in a real consumer. Do not merge this candidate before the gate is run. Existing examples remain useful as internal engine regression tests.
+No dependency on the component development checkout after generation. The same submodule technique will be used in a real consumer. The [MM-03 consumer gate](../../docs/evidence-MM-03.md) passed on the recorded environment. Existing examples remain useful as internal engine regression tests.

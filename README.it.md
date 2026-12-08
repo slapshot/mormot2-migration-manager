@@ -43,7 +43,7 @@ Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mor
 
 ## Progetto consumer indipendente
 
-[Template MM-03](examples/consumer/README.md): genera un repository Git separato, con submodule fissato e test di migrazione su inventario sintetico. La qualifica del nuovo progetto è da eseguire.
+[Template MM-03](examples/consumer/README.md): genera un repository Git separato, con submodule fissato e test di migrazione su inventario sintetico. La [qualifica MM-03](docs/evidence-MM-03.md) è superata nel profilo documentato.
 
 ## Stato
 

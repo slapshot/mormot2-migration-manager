@@ -6,7 +6,7 @@
 - [x] Four bidirectional standalone compatibility cases with identical SQLite source ID.
 - [x] A/B performance comparison: 40 verified workloads.
 - [ ] Independent review and remediation.
-- [ ] Standalone external-consumer project.
+- [x] Standalone external-consumer project, [MM-03 evidence](evidence-MM-03.md).
 - [ ] Original product runner / exact product registry compatibility and isolated product integration.
 - [ ] Debian 13 and other build profiles.
 - [ ] PostgreSQL implementation and its own qualification.

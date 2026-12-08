@@ -1,9 +1,9 @@
 # Changelog
 
-## MM-03 — Namespace cleanup (candidate)
+## MM-03 — Namespace cleanup and independent consumer (2026-12-08)
 
 - Remove unused pre-release compatibility units; use canonical `mormot.ext.migration.*` names only.
-- No migration algorithm, ledger format, hash framing or transaction changes. Requalification pending.
+- No migration algorithm, ledger format, hash framing or transaction changes. Independent consumer gate passed on DELETE and WAL; 19/19 zero-leak exits. [Evidence](docs/evidence-MM-03.md).
 
 ## MM-02 — SQLite foundation milestone (2026-12-08)
 

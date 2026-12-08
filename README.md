@@ -55,7 +55,7 @@ For new application integration, use `mormot.ext.migration.types`, `mormot.ext.m
 
 ## Independent consumer
 
-Generate a separate application with a pinned Git submodule: [external consumer template](examples/consumer/README.md). Unlike the internal examples, it builds solely against its own dependency checkout. MM-03 qualification is pending.
+Generate a separate application with a pinned Git submodule: [external consumer template](examples/consumer/README.md). Unlike the internal examples, it builds solely against its own dependency checkout. [MM-03 consumer qualification](docs/evidence-MM-03.md) passed for the recorded environment.
 
 ## Status and license
 
