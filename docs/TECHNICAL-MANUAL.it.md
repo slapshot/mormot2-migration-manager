@@ -1,13 +1,10 @@
 # mORMot2 Migration Manager — Manuale tecnico
 
-**Manuale storico della baseline 94a1713.** Il candidato di refactoring e le nuove unità sono descritti in [Confine del backend](backend-boundary.it.md). Le API SQLite storiche restano disponibili tramite alias; i test hook sono ora per istanza.
-
-
 **Architettura, contratti, implementazione e validazione sperimentale**  
-Edizione 0.1, candidato, 7 dicembre 2026  
+Milestone MM-02, 8 dicembre 2026  
 [English](TECHNICAL-MANUAL.md) · [README italiano](../README.it.md)
 
-> Stato: estrazione standalone privata, non ancora rilasciata. I risultati storici appartengono al motore originale. Compilazione, test nativi, esempi, compatibilità e benchmark della nuova libreria sono da eseguire. Nessuna licenza o certificazione di produzione implicita.
+> Stato: milestone SQLite qualificata su Omarchy, non release pubblica. [Evidenze MM-02](evidence-MM-02.md).
 
 ## Indice
 
@@ -50,76 +47,79 @@ Una connessione SQLite per manager, una catena lineare per famiglia; file indipe
 | NF4 | Evidenza riproducibile e tracciabile | Gate, pin, source ID, hash binario |
 | NF5 | Riuso senza dipendenze applicative | Build standalone e compatibilità |
 
-I test elencati sono stati trasferiti o implementati; l'esecuzione sul nuovo repository è ancora da effettuare.
+Le suite native, oracle e stress sono state eseguite sulla revisione indicata nelle evidenze MM-02.
 
 ## 3. BOM e architettura
 
-Il modello è volutamente ridotto: definizione di migrazione immutabile, registry di famiglia, manager che coordina l'operazione e report quale proiezione in sola lettura.
+Il core coordina la migrazione tramite un contratto astratto di persistenza. Registry e definizioni sono indipendenti da SQLite; il manager di convenienza possiede l'adapter e prende in prestito DB e registry.
 
 ```mermaid
 classDiagram
  class TDatabaseMigration {
-   -FId : RawUtf8
-   -FHash : RawUtf8
-   -FFrom : Integer
-   -FTo : Integer
-   -FSql
-   -FChecks
    +Id
    +DefinitionHash
    +FromVersion
    +ToVersion
  }
  class TMigrationRegistry {
-   -FFamily
-   -FApplicationId
-   -FBaseVersion
-   -FBaseHash
-   -FSteps
-   -FSealed
    +Add()
    +Seal()
    +TargetVersion
  }
  class TDatabaseMigrationManager {
-   -FDb : TSqlDataBase
-   -FRegistry : TMigrationRegistry
-   -FBuild : RawUtf8
    +Inspect()
    +Baseline()
    +Apply()
+   +ReadReport()
    +StatusJson()
    +HistoryJson()
-   +ReadReport()
  }
- class TDatabaseMigrationReport {
-   +CurrentVersion
-   +TargetVersion
-   +Pending
-   +HasHistory
-   +Steps
-   +History
+ class TMigrationBackend {
+   <<abstract>>
+   +LedgerIdentity()
+   +BeginWrite()
+   +CommitWrite()
+   +RollbackWrite()
+   +OpenHistory()
+   +RecordSuccess()
  }
+ class TMigrationHistoryReader {
+   <<abstract>>
+   +Next()
+ }
+ class TSqliteMigrationBackend
+ class TSqliteMigrationHistoryReader
+ class TSqliteMigrationRegistry
+ class TSqliteMigrationManager
  class TSqlDataBase
- TMigrationRegistry "1" *-- "0..*" TDatabaseMigration : possiede
- TDatabaseMigrationManager --> TMigrationRegistry : borrowed
- TDatabaseMigrationManager --> TSqlDataBase : borrowed
- TDatabaseMigrationManager ..> TDatabaseMigrationReport : restituisce
+ class TDatabaseMigrationReport
+ TMigrationRegistry "1" *-- "0..*" TDatabaseMigration : owns
+ TDatabaseMigrationManager --> TMigrationRegistry : borrows
+ TDatabaseMigrationManager --> TMigrationBackend : borrows
+ TDatabaseMigrationManager ..> TDatabaseMigrationReport : returns
+ TMigrationBackend ..> TMigrationHistoryReader : creates
+ TMigrationBackend <|-- TSqliteMigrationBackend
+ TMigrationHistoryReader <|-- TSqliteMigrationHistoryReader
+ TMigrationRegistry <|-- TSqliteMigrationRegistry
+ TDatabaseMigrationManager <|-- TSqliteMigrationManager
+ TSqliteMigrationManager *-- TSqliteMigrationBackend : owns
+ TSqliteMigrationBackend --> TSqlDataBase : borrows
 ```
 
 ```mermaid
 flowchart TD
- A[Applicazione o CLI] --> B[Migration Registry]
- A --> C[Migration Manager]
- A --> D[Lifecycle DB, lease, backup]
- C --> B
- C --> E[mmigration.types]
- C --> F[mORMot2 raw SQLite API]
- D --> F
- F --> G[(Database SQLite)]
+ A[Application / lease / backups] --> S[SQLite convenience API]
+ S --> C[Migration core]
+ S --> B[SQLite adapter]
+ C --> P[Abstract backend contract]
+ C --> R[Report DTOs]
+ B --> P
+ B --> D[mORMot2 raw SQLite]
+ A --> D
+ D --> F[(Database)]
 ```
 
-[mmigration.sqlite](../src/mmigration.sqlite.pas) dipende dalle primitive raw SQLite e crittografiche, [mmigration.types](../src/mmigration.types.pas) contiene i DTO. Il caller possiede le decisioni sullo schema. La direzione dipendenze va dall'applicazione al componente e a mORMot2; non vengono create connessioni o servizi applicativi dal motore.
+[Architettura completa](architecture.md) · [Confine del backend](backend-boundary.it.md).
 
 ## 4. Pattern e principi ingegneristici
 
@@ -129,14 +129,14 @@ flowchart TD
 | Information Expert | TDatabaseMigration e TMigrationRegistry | Definizione conosce SQL/hash; registry conosce ordine |
 | GRASP Controller / Pure Fabrication | TDatabaseMigrationManager | Coordina il caso d'uso infrastrutturale |
 | Registry | Collezione lineare per famiglia | Lookup deterministico, non Singleton |
-| Constructor injection | Manager.Create(Db, Registry, BuildId) | Ownership e configurazione esterne |
+| Constructor injection | Manager.Create(Backend, Registry, BuildId) | Ownership e configurazione esterne |
 | Definizione immutabile | Array copiati, campi privati e proprietà read-only | Impedire modifica successiva |
 | DTO | TDatabaseMigrationReport | Indipendenza da GUI e trasporto |
 | Transaction Script | Apply / Execute per passo | Sequenza transazionale esplicita |
 | Design by Contract | BeginWrite, Inspect, ValidateHistory, checks | Precondizioni, postcondizioni, invarianti |
 | Observer-like test probe | Callback MM_NATIVE_TESTS | Fault injection, non event bus runtime |
 
-SRP separa definizioni, coordinamento, report e policy esterne. OCP permette di estendere la catena senza modificare il motore. L'iniezione di dipendenze non implica DIP completo rispetto al backend concreto TSqlDataBase. Nessuna gerarchia artificiale per LSP o interfacce vuote per ISP. Il confine transazionale è analogo a Unit of Work, ma non realizza il change tracking degli oggetti di Fowler. Non attribuire Strategy, MGM/MVC o Observer multi-subscriber se non vi sono i relativi partecipanti. [Architettura](architecture.md).
+SRP separa definizioni, orchestrazione e persistenza. DIP, Polymorphism/Strategy e Protected Variations isolano SQLite. Il ledger reader legge in streaming. Non si introduce Unit of Work con change tracking, né un traduttore SQL. I test hook sono per istanza. [Architettura](architecture.md).
 
 ## 5. Registry identità e versioni
 
@@ -155,29 +155,33 @@ Frame(s) = lunghezza decimale in byte, due punti, byte UTF-8 originali. SHA256 s
 ```mermaid
 sequenceDiagram
  participant C as Caller
- participant M as Manager
+ participant M as Core manager
  participant R as Registry
- participant D as SQLite
- C->>C: Lease, backup, valida schema
- C->>M: Baseline (adozione esplicita)
+ participant B as Backend contract
+ participant D as SQLite connection
+ C->>C: Lease, backup, validate schema
+ C->>M: Baseline (explicit adoption)
  C->>M: Apply
- loop Un passo / giro finale idle
-  M->>D: BEGIN IMMEDIATE
-  M->>D: Inspect identità, versione, ledger
+ loop One step or terminal idle transaction
+  M->>B: BeginWrite
+  B->>D: BEGIN IMMEDIATE
+  M->>B: Inspect identity, version, history
   alt Pending
    M->>R: StepTo(current+1)
-   M->>D: DDL / DML / check scalari
-   M->>D: integrity_check / foreign_key_check
-   M->>D: RecordSuccess / user_version
-   M->>D: Inspect finale
-  else Nessun pending
-   Note over M,D: Nessuna definizione eseguita
+   M->>B: ExecuteStatement / CheckStatement
+   M->>B: CheckIntegrity
+   M->>B: RecordSuccess / SetVersion
+   M->>B: Inspect again
+  else No pending
+   Note over M,B: No definition executed
   end
-  alt Successo
-   M->>D: COMMIT
-  else Eccezione con transazione attiva
-   M->>D: ROLLBACK
-   M-->>C: Propaga errore
+  alt Success
+   M->>B: CommitWrite
+   B->>D: COMMIT
+  else Exception with active transaction
+   M->>B: RollbackWrite
+   B->>D: ROLLBACK
+   M-->>C: Propagate error
   end
  end
 ```
@@ -188,7 +192,7 @@ Invarianti: identità costante, incremento versione unitario, storico coerente c
 
 ## 8. Ownership e gestione dei fallimenti
 
-Liberare prima manager, poi registry e DB; try/finally per ogni acquisizione. Il manager prende in prestito entrambi, registry possiede le definizioni, DTO usa array/stringhe managed. File e apertura restano al caller. Il probe è thread-local e solo MM_NATIVE_TESTS: niente SQL o modifiche nel callback. Il benchmark registra timestamp monotoni in array preallocato. Hook assenti dalla build ordinaria; gate con controllo simboli.
+Liberare prima manager, poi registry e DB; try/finally per ogni acquisizione. Il manager prende in prestito entrambi, registry possiede le definizioni, DTO usa array/stringhe managed. File e apertura restano al caller. Il probe è per istanza e solo MM_NATIVE_TESTS: niente SQL o modifiche nel callback. Il benchmark registra timestamp monotoni in array preallocato. Hook assenti dalla build ordinaria; gate con controllo simboli.
 
 ```mermaid
 stateDiagram-v2
@@ -271,6 +275,8 @@ Oracle in processo distinto con propria libreria SQLite, verifica righe, schema,
 
 ## 12. Prestazioni e complessità
 
+Per le misure correnti e il confronto A/B vedere [MM-02](evidence-MM-02.md). I dati precedenti sono storici.
+
 Risultati storici sul motore originale, Linux x86_64/Ryzen 9 6900HX, FPC 3.2.5, pin mORMot2, SQLite 3.51.3, FULL, 10000 pagine di cache, payload 128 byte. Risultati standalone pendenti.
 
 | Record | DELETE mediana | WAL mediana |
@@ -293,13 +299,4 @@ Prima pubblicazione: build/gate da clone pulito e full, review indipendente, aud
 
 ## 14. Limiti e roadmap
 
-Non genera diff automatico, downgrade, adapter DBMS generico, firma digitale, sandbox, autenticazione, transazione distribuita o backup. Ledger coerente non prova tutti gli invarianti dello schema vivo. FULL e SIGKILL non certificano power loss, write cache fisica o crash dentro COMMIT. Native-first recovery, crash concorrente, backup/restore sotto stress, cifratura e filesystem di rete non qualificati. Aggiungere funzionalità solo con esigenza concreta e test.
-
-Alpha proposta dopo evidenze e approvazione, feedback della community su API, portabilità, integrazione e semantica dei fallimenti. Contributi mantenendo perimetro ridotto, contratti e riproducibilità.
-
-## Fonti
-
-- [mORMot2 al pin](https://github.com/synopse/mORMot2/tree/ead6470c0c4abba78c11ca8bc157e5cfee804972), [forum Synopse](https://synopse.info/forum/), [blog](https://blog.synopse.info/).
-- SQLite: [transazioni](https://sqlite.org/lang_transaction.html), [atomic commit](https://sqlite.org/atomiccommit.html), [WAL](https://sqlite.org/wal.html), [VFS](https://sqlite.org/vfs.html), [URI](https://sqlite.org/uri.html), [PRAGMA](https://sqlite.org/pragma.html).
-- [Esempio schema diff di flydev](https://github.com/flydev-fr/mormot-migration), complementare, non dipendenza.
-- [Review](review.md), [architettura](architecture.md), [contratti](contracts.md), [test](testing.md), [benchmark](benchmarks.md).
+SQLite è l'unico backend implementato. La qualifica riguarda la revisione e l'ambiente documentati in [MM-02](evidence-MM-02.md), non ogni piattaforma o database applicativo. Restano progetto consumer indipendente, integrazione prodotto su fixture, PostgreSQL, Debian 13, review indipendente e licenza. Nessuna release pubblica autorizzata.

@@ -1,7 +1,17 @@
 # Changelog
 
-## Unreleased — standalone extraction candidate
+## MM-02 — SQLite foundation milestone (2026-12-08)
 
-- Extract the versioned SQLite migration engine and report DTOs.
-- Prepare native, physical-DB, crash and performance tests.
-- No release or compatibility claim until qualification.
+- Isolate core from SQLite using semantic backend contract and streaming ledger reader.
+- Adopt `mormot.ext.migration.*` namespace, preserve pre-release SQLite aliases.
+- Move fault hooks to individual manager instances, test builds only.
+- Qualify 113 assertions, 78 stress scenarios, 4 standalone compatibility cases and 40 A/B workloads.
+- Update BOM, UML, contracts and bilingual documentation.
+- Internal milestone; PostgreSQL, independent review, Debian 13, product integration and licensing remain.
+
+[Qualification evidence](docs/evidence-MM-02.md).
+
+## Earlier standalone extraction
+
+- Extract versioned SQLite migration engine and DTOs.
+- Port native, physical-DB, crash and performance tests; qualify standalone baseline 94a1713.

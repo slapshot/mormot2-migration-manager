@@ -1,13 +1,10 @@
 # mORMot2 Migration Manager — Technical Manual
 
-**Historical manual of baseline 94a1713.** The refactoring candidate and canonical units are documented in [Backend boundary](backend-boundary.md). Legacy SQLite APIs remain available through aliases; test hooks are now per-instance.
-
-
 **Architecture, contracts, implementation and experimental validation**  
-Edition 0.1, candidate, 7 December 2026  
+MM-02 milestone, 8 December 2026  
 [Italiano](TECHNICAL-MANUAL.it.md) · [Project README](../README.md)
 
-> Status: private standalone extraction, not a released library. Historical results refer to the original engine; new build, native tests, examples, compatibility and benchmarks require execution. No license or production certification is implied.
+> Status: SQLite milestone qualified on Omarchy, not a public release. [MM-02 evidence](evidence-MM-02.md).
 
 ## Contents
 
@@ -50,76 +47,79 @@ The initial scope is one SQLite database per manager and one linear registry per
 | NF4 | Reproducible, traceable evidence | Gate archive, pin, source IDs, binary hashes |
 | NF5 | Reusable without product dependency | Clean standalone build and reference compatibility |
 
-Tests named in the table are implemented or ported; new repository execution is pending.
+Native suites, oracle and stress were executed on the revision recorded in MM-02 evidence.
 
 ## 3. Business object model and architecture
 
-The model is deliberately compact. A migration is an immutable instruction, a registry holds a family of instructions, a manager performs the persistence use case, and the report is a read projection.
+The core coordinates migrations through an abstract persistence contract. Registry and definitions are SQLite-independent; the convenience manager owns its adapter and borrows the DB and registry.
 
 ```mermaid
 classDiagram
  class TDatabaseMigration {
-   -FId : RawUtf8
-   -FHash : RawUtf8
-   -FFrom : Integer
-   -FTo : Integer
-   -FSql
-   -FChecks
    +Id
    +DefinitionHash
    +FromVersion
    +ToVersion
  }
  class TMigrationRegistry {
-   -FFamily
-   -FApplicationId
-   -FBaseVersion
-   -FBaseHash
-   -FSteps
-   -FSealed
    +Add()
    +Seal()
    +TargetVersion
  }
  class TDatabaseMigrationManager {
-   -FDb : TSqlDataBase
-   -FRegistry : TMigrationRegistry
-   -FBuild : RawUtf8
    +Inspect()
    +Baseline()
    +Apply()
+   +ReadReport()
    +StatusJson()
    +HistoryJson()
-   +ReadReport()
  }
- class TDatabaseMigrationReport {
-   +CurrentVersion
-   +TargetVersion
-   +Pending
-   +HasHistory
-   +Steps
-   +History
+ class TMigrationBackend {
+   <<abstract>>
+   +LedgerIdentity()
+   +BeginWrite()
+   +CommitWrite()
+   +RollbackWrite()
+   +OpenHistory()
+   +RecordSuccess()
  }
+ class TMigrationHistoryReader {
+   <<abstract>>
+   +Next()
+ }
+ class TSqliteMigrationBackend
+ class TSqliteMigrationHistoryReader
+ class TSqliteMigrationRegistry
+ class TSqliteMigrationManager
  class TSqlDataBase
+ class TDatabaseMigrationReport
  TMigrationRegistry "1" *-- "0..*" TDatabaseMigration : owns
- TDatabaseMigrationManager --> TMigrationRegistry : borrowed
- TDatabaseMigrationManager --> TSqlDataBase : borrowed
+ TDatabaseMigrationManager --> TMigrationRegistry : borrows
+ TDatabaseMigrationManager --> TMigrationBackend : borrows
  TDatabaseMigrationManager ..> TDatabaseMigrationReport : returns
+ TMigrationBackend ..> TMigrationHistoryReader : creates
+ TMigrationBackend <|-- TSqliteMigrationBackend
+ TMigrationHistoryReader <|-- TSqliteMigrationHistoryReader
+ TMigrationRegistry <|-- TSqliteMigrationRegistry
+ TDatabaseMigrationManager <|-- TSqliteMigrationManager
+ TSqliteMigrationManager *-- TSqliteMigrationBackend : owns
+ TSqliteMigrationBackend --> TSqlDataBase : borrows
 ```
 
 ```mermaid
 flowchart TD
- A[Application or CLI] --> B[Migration Registry]
- A --> C[Migration Manager]
- A --> D[DB lifecycle, lease, backup]
- C --> B
- C --> E[mmigration.types]
- C --> F[mORMot2 raw SQLite API]
- D --> F
- F --> G[(SQLite database)]
+ A[Application / lease / backups] --> S[SQLite convenience API]
+ S --> C[Migration core]
+ S --> B[SQLite adapter]
+ C --> P[Abstract backend contract]
+ C --> R[Report DTOs]
+ B --> P
+ B --> D[mORMot2 raw SQLite]
+ A --> D
+ D --> F[(Database)]
 ```
 
-Only [mmigration.sqlite](../src/mmigration.sqlite.pas) depends on the raw SQLite and cryptographic primitives; [mmigration.types](../src/mmigration.types.pas) is a small DTO unit. The caller defines schema and SQL. Dependency direction is from application to component to mORMot2, not from domain objects to HTTP or ORM. The code does not establish a new database session or application service.
+[Full architecture](architecture.md) · [Backend boundary](backend-boundary.md).
 
 ## 4. Patterns and engineering principles
 
@@ -129,14 +129,14 @@ Only [mmigration.sqlite](../src/mmigration.sqlite.pas) depends on the raw SQLite
 | Information Expert | TDatabaseMigration and TMigrationRegistry | Definitions know SQL/hash; registry knows order |
 | GRASP Controller / Pure Fabrication | TDatabaseMigrationManager | Coordinate a use case outside the business domain |
 | Registry | Linear family-specific collection | Deterministic lookup; no global Singleton |
-| Constructor injection | Manager.Create(Db, Registry, BuildId) | Externalizes database ownership and configuration |
+| Constructor injection | Manager.Create(Backend, Registry, BuildId) | Externalizes database ownership and configuration |
 | Immutable definition | Copied arrays/private fields/read-only properties | Prevent modification after registration |
 | DTO | TDatabaseMigrationReport | Projection independent of GUI and transport |
 | Transaction Script | Apply / per-step Execute | Explicit transactional operation sequence |
 | Design by Contract | BeginWrite, Inspect, ValidateHistory, checks | Reject invalid context and validate durable state |
 | Observer-like test probe | MM_NATIVE_TESTS callback | Deterministic instrumentation, not a runtime event bus |
 
-SRP separates definition, catalog, orchestration, reports and caller policies. OCP allows addition of steps without changing the execution mechanism. Injection is not full backend-independent DIP: TSqlDataBase is a deliberate dependency. No artificial inheritance hierarchy for LSP or empty interfaces for ISP. The transaction boundary is analogous to a Unit of Work, but this is not Fowler's object change-tracking pattern. No Strategy, MGM/MVC or GoF Observer multi-subscriber claim without real participants. See [architecture](architecture.md).
+SRP separates definitions, orchestration and persistence. DIP, Polymorphism/Strategy and Protected Variations isolate SQLite. The ledger reader streams rows. No change-tracking Unit of Work or SQL translator is introduced. Test hooks are instance-local. [Architecture](architecture.md).
 
 ## 5. Registry, identity and versioning
 
@@ -155,28 +155,32 @@ The ledger is `main.SchemaMigration`, exact STRICT DDL, with fields ToVersion (P
 ```mermaid
 sequenceDiagram
  participant C as Caller
- participant M as Manager
+ participant M as Core manager
  participant R as Registry
- participant D as SQLite
- C->>C: Lease, backup, validate live schema
- C->>M: Baseline (only explicit adoption)
+ participant B as Backend contract
+ participant D as SQLite connection
+ C->>C: Lease, backup, validate schema
+ C->>M: Baseline (explicit adoption)
  C->>M: Apply
- loop Each step / final idle transaction
-  M->>D: BEGIN IMMEDIATE
-  M->>D: Inspect identity/version/ledger
+ loop One step or terminal idle transaction
+  M->>B: BeginWrite
+  B->>D: BEGIN IMMEDIATE
+  M->>B: Inspect identity, version, history
   alt Pending
    M->>R: StepTo(current+1)
-   M->>D: DDL / DML / scalar checks
-   M->>D: integrity_check / foreign_key_check
-   M->>D: RecordSuccess / user_version
-   M->>D: Inspect again
+   M->>B: ExecuteStatement / CheckStatement
+   M->>B: CheckIntegrity
+   M->>B: RecordSuccess / SetVersion
+   M->>B: Inspect again
   else No pending
-   Note over M,D: No definition executed
+   Note over M,B: No definition executed
   end
-  alt Successful path
-   M->>D: COMMIT
+  alt Success
+   M->>B: CommitWrite
+   B->>D: COMMIT
   else Exception with active transaction
-   M->>D: ROLLBACK
+   M->>B: RollbackWrite
+   B->>D: ROLLBACK
    M-->>C: Propagate error
   end
  end
@@ -188,7 +192,7 @@ Invariants: identity constant, version monotonically increases one step at a tim
 
 ## 8. Ownership and failure handling
 
-Free manager first, registry and DB afterward. Use try/finally for each successful acquisition. Report managed arrays have normal Pascal value lifetime. Manager borrows both objects; registry owns steps; no ownership of filesystem or connection. The test callback is thread-local and compiled only with MM_NATIVE_TESTS. It must not issue SQL, mutate registry or DB, or serve as runtime callback. Measurement uses monotonic microseconds and preallocated sample buffer. Fail injection and probe are absent in ordinary build; gate audits symbols.
+Free manager first, registry and DB afterward. Use try/finally for each successful acquisition. Report managed arrays have normal Pascal value lifetime. Manager borrows both objects; registry owns steps; no ownership of filesystem or connection. The test callback is instance-local and compiled only with MM_NATIVE_TESTS. It must not issue SQL, mutate registry or DB, or serve as runtime callback. Measurement uses monotonic microseconds and preallocated sample buffer. Fail injection and probe are absent in ordinary build; gate audits symbols.
 
 ```mermaid
 stateDiagram-v2
@@ -271,6 +275,8 @@ The independent oracle executes in a separate process, uses its own SQLite libra
 
 ## 12. Performance and complexity
 
+For current measurements and A/B results see [MM-02](evidence-MM-02.md). Earlier measurements are historical.
+
 Historical results on Linux x86_64 / Ryzen 9 6900HX, FPC 3.2.5, mORMot2 pinned, SQLite 3.51.3, FULL, 10000 cache pages, 128-byte payload. New standalone results pending.
 
 | Rows | DELETE median | WAL median |
@@ -293,14 +299,4 @@ Before publication: execute clean clone gate and full suite; inspect all evidenc
 
 ## 14. Limitations and roadmap
 
-No automatic schema diff/downgrade; no generic DBMS adapter; no cryptographic authenticity, SQL sandbox or permission system; no distributed transaction; no backup engine. Existing history is not proof of all live schema invariants. FULL setting and SIGKILL tests do not certify physical power-loss safety, storage cache failure or a crash inside COMMIT. Native-first recovery, concurrent worker crash, live backup/restore under stress, encrypted DB and network filesystems unqualified. Avoid API expansion until a concrete need and test exists.
-
-Release criteria and independent review remain pending. Proposed alpha after evidence and owner approval; report community feedback on API, portability, SQLite integration and failure semantics. Contributions should preserve small scope, contracts and reproducibility.
-
-## References
-
-- [mORMot2 pinned source](https://github.com/synopse/mORMot2/tree/ead6470c0c4abba78c11ca8bc157e5cfee804972), [Synopse forum](https://synopse.info/forum/), [blog](https://blog.synopse.info/).
-- SQLite official [transactions](https://sqlite.org/lang_transaction.html), [atomic commit](https://sqlite.org/atomiccommit.html), [WAL](https://sqlite.org/wal.html), [VFS](https://sqlite.org/vfs.html), [URI](https://sqlite.org/uri.html), [PRAGMA](https://sqlite.org/pragma.html).
-- [Original schema-diff example by flydev](https://github.com/flydev-fr/mormot-migration): complementary approach, not code dependency.
-- [Source review](review.md), [architecture](architecture.md), [contracts](contracts.md), [tests](testing.md), [historical benchmarks](benchmarks.md).
-
+SQLite is the only implemented backend. Qualification is scoped to the revision and environment in [MM-02](evidence-MM-02.md), not every platform or application database. External consumer example, product integration on fixtures, PostgreSQL, Debian 13, independent review and licensing remain. No public release authorized.

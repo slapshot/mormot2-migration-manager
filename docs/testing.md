@@ -42,4 +42,4 @@ Examples build without MM_NATIVE_TESTS and use separate unit directories. Gate c
 
 ## Remaining qualification
 
-Run a single full gate post-extraction on Omarchy, reference test, independent source review, Debian 13, public dependency installation instructions and license review. No claims of power-loss safety, crash within commit, encrypted DB, network filesystems, untested compiler, or live backup/restore. No merge into a product or release based on a smoke run alone.
+Full Omarchy gate and standalone reference test passed; see [MM-02 evidence](evidence-MM-02.md). Remaining: original product runner, independent source review, Debian 13, public dependency installation instructions and license review. No claims of power-loss safety, crash within commit, encrypted DB, network filesystems, untested compiler, or live backup/restore. No merge into a product or release based on a smoke run alone.

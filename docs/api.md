@@ -1,6 +1,6 @@
 # API reference
 
-Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.ext.migration.types`, and `mormot.ext.migration.backend`. Use `TSqliteMigrationRegistry` and `TSqliteMigrationManager` for SQLite. The table and example below use the original names, available through the compatibility units `mmigration.sqlite` and `mmigration.types`. See [Backend boundary](backend-boundary.md) for generic construction and ownership.
+Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.ext.migration.types`, and `mormot.ext.migration.backend`. Use `TSqliteMigrationRegistry` and `TSqliteMigrationManager` for SQLite. The table and example below use the original names, available through the compatibility units `mmigration.sqlite` and `mmigration.types`. See [Backend boundary](backend-boundary.md) for generic construction and ownership. The MM-02 qualified SQLite API uses the convenience types above; the old names are aliases.
 
 | Type / method | Contract |
 |---|---|
@@ -16,7 +16,7 @@ Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.
 | Baseline | Explicit adoption of caller-validated known version; checks integrity, records baseline if no history |
 | Apply | Upgrade to target; one atomic transaction per step; no implicit baseline |
 
-TDatabaseMigration definitions are registry-owned. Their properties Id, DefinitionHash, FromVersion and ToVersion are read-only; constructor and execution are private to the unit. Do not free steps manually.
+TDatabaseMigration definitions are registry-owned. Their properties Id, DefinitionHash, FromVersion and ToVersion are read-only; constructor is private to the core unit; execution is coordinated by the manager. Do not free steps manually.
 
 Report DTO: TMigrationStepInfo (Id, DefinitionHash, FromVersion, ToVersion), TMigrationHistoryEntry (Step, AppliedAtUtc, BuildId, DurationMs), TDatabaseMigrationReport (CurrentVersion, TargetVersion, Pending, HasHistory, Steps, History). Managed strings/arrays; no connection or raw SQL in the report. Status and history JSON are built from validated tokens; no general-purpose JSON serialization API is promised.
 

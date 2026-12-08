@@ -1,6 +1,6 @@
 # Experimental baseline and reproducibility
 
-**Historical evidence, measured on the original engine on 7 December 2026. These are not measurements of the extracted library.** The original full run passed all 64 serial workload/failure cases and two spill crashes, but stopped at the first shared-file race. The corrected VFS runner passed 12/12 races in a separate run. A single full run of the standalone candidate is pending.
+**Historical evidence, measured on the original engine on 7 December 2026. These are not measurements of the extracted library.** The original full run passed all 64 serial workload/failure cases and two spill crashes, but stopped at the first shared-file race. The corrected VFS runner passed 12/12 races in a separate run. For the subsequent full standalone and refactored A/B campaign see [MM-02 evidence](evidence-MM-02.md).
 
 Environment: Linux x86_64 / Omarchy, Ryzen 9 6900HX (16 logical CPUs), FPC 3.2.5, mORMot2 2.4.18232 pinned ead6470c0c4abba78c11ca8bc157e5cfee804972, native SQLite 3.51.3, source ID `2026-03-13 10:38:09 737ae4a34738ffa0c3ff7f9bb18df914dd1cad163f28fd6b6e114a344fe6d618`. Independent oracle Python 3.14.9 / SQLite 3.54.1. No DBMS comparison. Workload synthetic.
 

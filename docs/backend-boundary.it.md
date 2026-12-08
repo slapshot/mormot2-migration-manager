@@ -1,6 +1,6 @@
-# Confine del backend — candidato di refactoring
+# Confine del backend — milestone MM-02
 
-Baseline precedente: commit 94a1713457380159fe1fee22d3e8ad1d322d2194. Il refactoring non è ancora compilato o qualificato. SQLite rimane l'unico backend implementato.
+Baseline precedente: commit 94a1713457380159fe1fee22d3e8ad1d322d2194. La revisione SQLite ha superato full gate e A/B: [evidenze MM-02](evidence-MM-02.md). SQLite rimane l'unico backend implementato.
 
 Le unità `mormot.ext.migration.types`, `mormot.ext.migration.backend`, `mormot.ext.migration` e `mormot.ext.migration.sqlite` separano DTO, contratto di persistenza, coordinamento e adapter SQLite. Le unità storiche `mmigration.*` restano alias per i chiamanti SQLite pre-release. I test hook sono configurati sulla singola istanza del manager, solo con MM_NATIVE_TESTS.
 
@@ -10,6 +10,6 @@ Il registry SQLite usa l'identico DDL precedente nella definizione dell'hash di 
 
 GRASP Controller per l'orchestrazione, Information Expert per definizioni e versioni, Protected Variations e Polymorphism per isolare il DBMS, Creator per l'adapter posseduto dal manager SQLite, Design by Contract per gli invarianti. Nessun service locator o hook globale nel componente.
 
-Prima della release: suite native, oracle fisico, crash, compatibilità bidirezionale con baseline, stress e benchmark, analisi statica e review. Nessuna modifica a Heartbeat o agli altri prodotti. I documenti storici descrivono la baseline salvo aggiornamento esplicito.
+Suite native, oracle, crash, compatibilità standalone e stress/A/B superati. Prima della release rimangono analisi statica e review indipendente. Nessuna modifica a Heartbeat o agli altri prodotti. I documenti storici descrivono la baseline salvo aggiornamento esplicito.
 
 [English](backend-boundary.md)

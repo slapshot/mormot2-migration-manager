@@ -1,6 +1,6 @@
-# Backend boundary — refactoring candidate
+# Backend boundary — MM-02 milestone
 
-The pre-refactoring baseline is commit 94a1713457380159fe1fee22d3e8ad1d322d2194. This change is not yet compiled or qualified. SQLite remains the only implemented backend.
+The pre-refactoring baseline is commit 94a1713457380159fe1fee22d3e8ad1d322d2194. The SQLite revision passed full qualification; see [MM-02 evidence](evidence-MM-02.md). SQLite remains the only implemented backend.
 
 - `mormot.ext.migration.types`: report DTOs.
 - `mormot.ext.migration.backend`: semantic persistence contract and streaming, caller-owned ledger reader.
@@ -14,4 +14,4 @@ The registry takes a backend ledger identity; the SQLite registry supplies the e
 
 GRASP Controller: manager coordinates; Information Expert: registry and definitions own version/hash information; Protected Variations and Polymorphism: backend isolates engine-specific operations; Creator: SQLite convenience manager owns adapter; Design by Contract: exact ledger, lease and transaction guarantees remain mandatory. No service locator or global test hooks.
 
-Validation required: native suites, original physical oracle, crash matrix, compatibility with saved baseline, stress/benchmarks and static analysis. No release or integration into product repositories until qualified and reviewed. Existing historical documentation refers to the extracted baseline unless explicitly updated.
+Native, physical oracle, crash, standalone compatibility and stress/A/B passed. Independent review and static analysis remain. No release or integration into product repositories until qualified and reviewed. Existing historical documentation refers to the extracted baseline unless explicitly updated.

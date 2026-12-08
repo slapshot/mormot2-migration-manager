@@ -1,20 +1,21 @@
 # mORMot2 Migration Manager
 
-**Componente indipendente in fase pre-release — candidato privato.**
+**Componente indipendente in fase pre-release — milestone SQLite qualificata.**
 
 [English](README.md) · [Manuale tecnico](docs/TECHNICAL-MANUAL.it.md) · [Technical manual](docs/TECHNICAL-MANUAL.md)
 
 Motore leggero di migrazioni SQLite versionate per Object Pascal e mORMot2, indipendente dal dominio, dall'ORM e dalla GUI. Registry lineare e immutabile, checksum SHA256, transazione per singolo passo, controlli SQL, integrità e FK, ledger e versione atomici, baseline esplicita, report tipizzato/JSON. Non genera automaticamente differenze di schema distruttive.
 
-L'implementazione originale è stata sottoposta a test nativi, oracle indipendente, crash e stress fino a cinque milioni di record. I numeri storici sono riportati nel [documento benchmark](docs/benchmarks.md); la baseline standalone 94a1713 ha superato smoke e full gate su due revisioni ufficiali mORMot2. Il candidato dopo refactoring non è ancora compilato o qualificato.
+L'implementazione originale è stata sottoposta a test nativi, oracle indipendente, crash e stress fino a cinque milioni di record. I numeri storici sono riportati nel [documento benchmark](docs/benchmarks.md); la baseline standalone 94a1713 ha superato smoke e full gate su due revisioni ufficiali mORMot2. MM-02 ha superato full gate e benchmark A/B: [evidenze](docs/evidence-MM-02.md).
 
 ## Compilazione e gate
 
-Linux x86_64, FPC 3.2.5, mORMot2 al pin `ead6470c0c4abba78c11ca8bc157e5cfee804972`, Python 3, GNU time, binutils, git, Bash, flock, tar/xz. La campagna concorrente WAL richiede per prudenza SQLite >=3.51.3; lo static upstream del pin è 3.51.2. Il percorso dinamico indipendente è candidato, da qualificare.
+Linux x86_64, FPC 3.2.5, mORMot2 alla revisione qualificata `18b2c4628cd520324a22d1b39a57f7cdd1c9d0ff` (override del default storico), Python 3, GNU time, binutils, git, Bash, flock, tar/xz. La campagna concorrente WAL richiede per prudenza SQLite >=3.51.3; lo static upstream del pin è 3.51.2. Il percorso dinamico è qualificato con SQLite 3.54.1 e upstream 18b2c462.
 
 ```bash
 export MM_MORMOT_DIR=/percorso/assoluto/mORMot2
 export FPC_BIN="$(command -v fpc)"
+export MM_MORMOT_SHA=18b2c4628cd520324a22d1b39a57f7cdd1c9d0ff
 export MM_SQLITE_MODE=dynamic
 bash scripts/gate.sh
 MM_PROFILE=full bash scripts/gate.sh
@@ -38,8 +39,8 @@ Il programma crea un inventario v1 sintetico, lo valida, crea il baseline, migra
 
 ## Confine del backend
 
-Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità storiche restano alias. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La nuova revisione deve ancora essere qualificata.
+Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità storiche restano alias. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La revisione MM-02 è qualificata nel profilo documentato.
 
 ## Stato
 
-Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Gate nuovo, review indipendente, Debian 13, compatibilità e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.
+Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Review indipendente, Debian 13, compatibilità con il prodotto originale e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.

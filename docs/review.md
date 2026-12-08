@@ -17,4 +17,4 @@ This is an author-side static review, not independent review or execution. The o
 | R11 | Public licensing and attribution | Owner decision pending; no public distribution |
 | R12 | Compatibility after unit relocation | Exact engine source comparison after normalizing names/comments, independent hash oracle, old/new physical DB test |
 
-No change to the original application's repository. Debian 13, independent Codex review, compatibility gate and new full stress campaign remain required. Do not treat 2024 product assertions as library assertions. No source-level claim of Delphi support until tested.
+No change to the original application's repository. Full and standalone compatibility campaigns passed (see [MM-02](evidence-MM-02.md)); Debian 13, independent review and exact product compatibility remain required. Do not treat 2024 product assertions as library assertions. No source-level claim of Delphi support until tested.
