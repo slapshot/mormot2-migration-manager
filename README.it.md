@@ -41,6 +41,10 @@ Il programma crea un inventario v1 sintetico, lo valida, crea il baseline, migra
 
 Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità alias storiche sono state rimosse; usare i nomi canonici. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La revisione MM-02 è qualificata nel profilo documentato.
 
+## Progetto consumer indipendente
+
+[Template MM-03](examples/consumer/README.md): genera un repository Git separato, con submodule fissato e test di migrazione su inventario sintetico. La qualifica del nuovo progetto è da eseguire.
+
 ## Stato
 
 Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Review indipendente, Debian 13, compatibilità con il prodotto originale e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.

@@ -53,6 +53,10 @@ DEMO_DIR="$(mktemp -d "$ROOT/build/demo/inventory.XXXXXX")"
 
 For new application integration, use `mormot.ext.migration.types`, `mormot.ext.migration`, and `mormot.ext.migration.sqlite` and initialize mORMot2's SQLite library. Only the canonical namespace is exported. See [Backend boundary](docs/backend-boundary.md) for the current architecture. The caller owns the database, registry, schema verification, backup, maintenance lease and connection policy. Free the manager first. Do not feed untrusted SQL, mix incompatible VFSs or run a migration within an existing transaction. See the [API](docs/api.md) and [contracts](docs/contracts.md).
 
+## Independent consumer
+
+Generate a separate application with a pinned Git submodule: [external consumer template](examples/consumer/README.md). Unlike the internal examples, it builds solely against its own dependency checkout. MM-03 qualification is pending.
+
 ## Status and license
 
 No release, tag or publication has been approved. Independent review, original product compatibility, Debian 13 and license selection are pending. [License status](LICENSE-PENDING.md). This is not an official Synopse project; mORMot2 is an external dependency, governed by its own license.
