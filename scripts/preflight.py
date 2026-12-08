@@ -27,6 +27,8 @@ def native_log(path):
 
 
 def source_checks():
+    for name in ('mmigration.sqlite.pas', 'mmigration.types.pas'):
+        require(not (ROOT / 'src' / name).exists(), f'Obsolete compatibility unit: {name}')
     for name in ('mormot.ext.migration.pas', 'mormot.ext.migration.backend.pas', 'mormot.ext.migration.types.pas'):
         source = (ROOT / 'src' / name).read_text(encoding='utf-8')
         require(not re.search(r'\bmormot\.db\.raw\.sqlite3\b|\bTSqlDataBase\b|\bTSqlRequest\b', source, re.I),

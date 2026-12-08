@@ -1,5 +1,10 @@
 # Changelog
 
+## MM-03 — Namespace cleanup (candidate)
+
+- Remove unused pre-release compatibility units; use canonical `mormot.ext.migration.*` names only.
+- No migration algorithm, ledger format, hash framing or transaction changes. Requalification pending.
+
 ## MM-02 — SQLite foundation milestone (2026-12-08)
 
 - Isolate core from SQLite using semantic backend contract and streaming ledger reader.

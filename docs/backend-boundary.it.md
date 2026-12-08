@@ -2,7 +2,7 @@
 
 Baseline precedente: commit 94a1713457380159fe1fee22d3e8ad1d322d2194. La revisione SQLite ha superato full gate e A/B: [evidenze MM-02](evidence-MM-02.md). SQLite rimane l'unico backend implementato.
 
-Le unità `mormot.ext.migration.types`, `mormot.ext.migration.backend`, `mormot.ext.migration` e `mormot.ext.migration.sqlite` separano DTO, contratto di persistenza, coordinamento e adapter SQLite. Le unità storiche `mmigration.*` restano alias per i chiamanti SQLite pre-release. I test hook sono configurati sulla singola istanza del manager, solo con MM_NATIVE_TESTS.
+Le unità `mormot.ext.migration.types`, `mormot.ext.migration.backend`, `mormot.ext.migration` e `mormot.ext.migration.sqlite` separano DTO, contratto di persistenza, coordinamento e adapter SQLite. MM-03 rimuove le unità alias pre-release; usare esclusivamente le unità canoniche. I test hook sono configurati sulla singola istanza del manager, solo con MM_NATIVE_TESTS.
 
 Il manager generico prende in prestito backend e registry. Il manager SQLite possiede l'adapter e prende in prestito connessione e registry. Il chiamante conserva lease esclusivo, backup e validazione dello schema. Il reader del ledger è posseduto da chi invoca OpenHistory, legge in streaming righe ordinate e tipizzate, va liberato prima di mutare il DB. Il core non importa SQLite.
 

@@ -1,14 +1,14 @@
 # API reference
 
-Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.ext.migration.types`, and `mormot.ext.migration.backend`. Use `TSqliteMigrationRegistry` and `TSqliteMigrationManager` for SQLite. The table and example below use the original names, available through the compatibility units `mmigration.sqlite` and `mmigration.types`. See [Backend boundary](backend-boundary.md) for generic construction and ownership. The MM-02 qualified SQLite API uses the convenience types above; the old names are aliases.
+Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.ext.migration.types`, and `mormot.ext.migration.backend`. Use `TSqliteMigrationRegistry` and `TSqliteMigrationManager` for SQLite. The obsolete aliases have been removed in MM-03. See [Backend boundary](backend-boundary.md) for generic construction and ownership.
 
 | Type / method | Contract |
 |---|---|
-| TMigrationRegistry.Create(Family, ApplicationId, BaseVersion, BaseManifest) | Create a family-specific registry; caller owns it |
+| TSqliteMigrationRegistry.Create(Family, ApplicationId, BaseVersion, BaseManifest) | Create a family-specific registry; caller owns it |
 | Add(Id, FromVersion, ToVersion, Statements, Checks) | Append contiguous immutable definition; copies arrays; each check returns integer 1 |
 | Seal | Freeze the registry; manager also calls Seal |
 | TargetVersion | Base version + number of steps |
-| TDatabaseMigrationManager.Create(Db, Registry, BuildId) | Borrow DB and registry, reject active transaction, seal registry |
+| TSqliteMigrationManager.Create(Db, Registry, BuildId) | Own adapter, borrow DB and registry, reject active transaction, seal registry |
 | Inspect: TMigrationStatus | Read identity/version/history; returns CurrentVersion, TargetVersion, Pending, HasHistory |
 | StatusJson: RawUtf8 | Plan with family, currentVersion, targetVersion, hasHistory, pending and migrations (id/from/to/sha256) |
 | HistoryJson: RawUtf8 | Verified history (id/from/to/sha256/appliedAtUtc/durationMs/buildId) |
@@ -23,13 +23,13 @@ Report DTO: TMigrationStepInfo (Id, DefinitionHash, FromVersion, ToVersion), TMi
 Exceptions: the current implementation raises ordinary Exception for contract violations and propagates SQLite exceptions. Error strings are diagnostic, not yet a stable programmatic error-code API. The caller must not classify every exception as retryable. Inspect after an uncertain commit; reject history mismatch. See [contracts](contracts.md).
 
 ```pascal
-R := TMigrationRegistry.Create('inventory', 1234567, 1, 'inventory-base-v1');
+R := TSqliteMigrationRegistry.Create('inventory', 1234567, 1, 'inventory-base-v1');
 try
   R.Add('stock', 1, 2,
     ['ALTER TABLE Item ADD COLUMN Quantity INTEGER NOT NULL DEFAULT 0',
      'UPDATE Item SET Quantity=10 WHERE ID=1'],
     ['SELECT count(*)=1 FROM Item WHERE ID=1 AND Quantity=10']);
-  M := TDatabaseMigrationManager.Create(Db, R, 'build-1');
+  M := TSqliteMigrationManager.Create(Db, R, 'build-1');
   try
     // Db is already configured and schema validated by the caller.
     M.Baseline; // explicitly authorized, caller-validated fresh fixture

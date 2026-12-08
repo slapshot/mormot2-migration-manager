@@ -1,6 +1,6 @@
 # Testing and qualification
 
-**New standalone results: pending.** Original measurements do not certify the relocated units.
+**MM-02 standalone results:** see [qualification evidence](evidence-MM-02.md). Subsequent revisions require their own gates.
 
 ## Native tests
 

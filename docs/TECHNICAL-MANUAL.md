@@ -277,7 +277,7 @@ The independent oracle executes in a separate process, uses its own SQLite libra
 
 For current measurements and A/B results see [MM-02](evidence-MM-02.md). Earlier measurements are historical.
 
-Historical results on Linux x86_64 / Ryzen 9 6900HX, FPC 3.2.5, mORMot2 pinned, SQLite 3.51.3, FULL, 10000 cache pages, 128-byte payload. New standalone results pending.
+Historical results on Linux x86_64 / Ryzen 9 6900HX, FPC 3.2.5, mORMot2 pinned, SQLite 3.51.3, FULL, 10000 cache pages, 128-byte payload. For subsequent standalone results see [MM-02 evidence](evidence-MM-02.md).
 
 | Rows | DELETE median | WAL median |
 |---:|---:|---:|
@@ -293,7 +293,7 @@ The benchmark binary uses -O2 and conditional instrumentation but not HeapTrc; o
 
 ## 13. Build, compatibility and qualification
 
-See [README](../README.md) and [compatibility](compatibility.md). Scripts build four independent output directories: native HeapTrc tests, instrumented bench, basic and multi-db ordinary demo. Linux x86_64 first; FPC 3.2.5 and exact mORMot2 pin. Static profile requires supplied verified 3.51.3 source/object snapshot, no private paths; dynamic profile candidate uses pinned NOSQLITE3STATIC and a compatible SQLite >=3.51.3. No download, no automatic patch. Gate smoke/full creates private tar.xz, including error marker on ordinary failure. Optional reference gate tests old→new and new→old on identical synthetic definitions, comparing oracle snapshots and hashes. The extraction preserves SQL, framing and exact ledger DDL; source equality checked after reversing namespace/define/comments. Actual binary compatibility is not yet attested.
+See [README](../README.md) and [compatibility](compatibility.md). Scripts build four independent output directories: native HeapTrc tests, instrumented bench, basic and multi-db ordinary demo. Linux x86_64 first; FPC 3.2.5 and exact mORMot2 pin. Static profile requires supplied verified 3.51.3 source/object snapshot, no private paths; dynamic profile uses NOSQLITE3STATIC and a compatible SQLite >=3.51.3. No download, no automatic patch. Gate smoke/full creates private tar.xz, including error marker on ordinary failure. Optional reference gate tests old→new and new→old on identical synthetic definitions, comparing oracle snapshots and hashes. The extraction preserves SQL, framing and exact ledger DDL; source equality checked after reversing namespace/define/comments. MM-02 standalone binary compatibility was demonstrated; original product compatibility remains separate.
 
 Before publication: execute clean clone gate and full suite; inspect all evidence, review independently, qualify Debian 13, demonstrate independent dynamic or public static dependency setup, validate reference compatibility and product integration separately, confirm license and inspect repository/history for private material. No untested Delphi/Windows claim. No source or binary redistribution of mORMot2 here.
 

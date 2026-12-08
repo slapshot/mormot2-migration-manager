@@ -39,7 +39,7 @@ Il programma crea un inventario v1 sintetico, lo valida, crea il baseline, migra
 
 ## Confine del backend
 
-Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità storiche restano alias. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La revisione MM-02 è qualificata nel profilo documentato.
+Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità alias storiche sono state rimosse; usare i nomi canonici. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La revisione MM-02 è qualificata nel profilo documentato.
 
 ## Stato
 
