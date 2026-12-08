@@ -1,30 +1,18 @@
-{ Generic read-only migration report DTOs. }
+{ Compatibility names for the original report DTO unit. }
 unit mmigration.types;
 
 {$mode delphi}{$H+}
 
 interface
 
+uses mormot.ext.migration.types;
+
 type
-  TMigrationStepInfo = record
-    Id, DefinitionHash: string;
-    FromVersion, ToVersion: Integer;
-  end;
-  TMigrationSteps = array of TMigrationStepInfo;
-
-  TMigrationHistoryEntry = record
-    Step: TMigrationStepInfo;
-    AppliedAtUtc, BuildId: string;
-    DurationMs: Int64;
-  end;
-  TMigrationHistory = array of TMigrationHistoryEntry;
-
-  TDatabaseMigrationReport = record
-    CurrentVersion, TargetVersion, Pending: Integer;
-    HasHistory: Boolean;
-    Steps: TMigrationSteps;
-    History: TMigrationHistory;
-  end;
+  TMigrationStepInfo = mormot.ext.migration.types.TMigrationStepInfo;
+  TMigrationSteps = mormot.ext.migration.types.TMigrationSteps;
+  TMigrationHistoryEntry = mormot.ext.migration.types.TMigrationHistoryEntry;
+  TMigrationHistory = mormot.ext.migration.types.TMigrationHistory;
+  TDatabaseMigrationReport = mormot.ext.migration.types.TDatabaseMigrationReport;
 
 implementation
 end.

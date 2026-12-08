@@ -6,7 +6,7 @@ program MigrationBench;
 uses
   cthreads, SysUtils, BaseUnix, mormot.core.base, mormot.core.os,
   mormot.db.raw.sqlite3, mormot.db.raw.sqlite3.static,
-  mmigration.sqlite;
+  mormot.ext.migration, mormot.ext.migration.sqlite;
 
 const
   APP_ID = 1234567;
@@ -69,7 +69,7 @@ begin
   end;
 end;
 
-procedure DefineRegistry(R: TMigrationRegistry; const Workload: string;
+procedure DefineRegistry(R: TSqliteMigrationRegistry; const Workload: string;
   Rows, Steps: Integer);
 var I: Integer; GateCheck: RawUtf8;
 begin
@@ -95,7 +95,7 @@ begin
 end;
 
 procedure Run;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     State: TMigrationStatus;
     Action, Journal, Workload, Root, Handshake: string;
     Rows, Steps, CachePages, I, SpillsBefore, SpillsAfter, Committed: Integer;
@@ -171,10 +171,10 @@ begin
     WriteLn('CACHE_PAGES=',CachePages);
     if Action='race' then
       WriteLn('REQUESTED_VFS=unix');
-    R := TMigrationRegistry.Create(FAMILY,APP_ID,1,MANIFEST);
+    R := TSqliteMigrationRegistry.Create(FAMILY,APP_ID,1,MANIFEST);
     try
       DefineRegistry(R,Workload,Rows,Steps);
-      M := TDatabaseMigrationManager.Create(Db,R,'migration-stress');
+      M := TSqliteMigrationManager.Create(Db,R,'migration-stress');
       try
         if Action='baseline' then
         begin
@@ -197,7 +197,7 @@ begin
           ProbeDb := Db;
           SpillsBefore := SpillCount(Db);
           Failed := False;
-          SetMigrationTestProbe(Probe);
+          M.SetMigrationTestProbe(Probe);
           try
             QueryPerformanceMicroSeconds(StartUs);
             try
@@ -211,7 +211,7 @@ begin
             end;
             QueryPerformanceMicroSeconds(EndUs);
           finally
-            SetMigrationTestProbe(nil);
+            M.SetMigrationTestProbe(nil);
             ProbeDb := nil;
           end;
           Require(not CrashMode,'Crash marker not reached');

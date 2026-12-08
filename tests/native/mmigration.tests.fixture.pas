@@ -10,7 +10,7 @@ function RunMigrationManagerLab(const Action, Journal: string): Integer;
 implementation
 
 uses SysUtils, BaseUnix, mormot.core.base, mormot.db.raw.sqlite3,
-  mmigration.sqlite;
+  mormot.ext.migration, mormot.ext.migration.sqlite;
 
 const
   DB_NAME = 'fixture.sqlite3';
@@ -68,8 +68,8 @@ end;
 function RunMigrationManagerLab(const Action, Journal: string): Integer;
 var
   Db: TSqlDataBase;
-  R: TMigrationRegistry;
-  M: TDatabaseMigrationManager;
+  R: TSqliteMigrationRegistry;
+  M: TSqliteMigrationManager;
   S: TMigrationStatus;
   Root: string;
   Value: RawUtf8;
@@ -122,10 +122,10 @@ begin
         Db.Execute('CREATE TABLE TestGate(ID INTEGER PRIMARY KEY,Allowed INTEGER NOT NULL CHECK(Allowed IN (0,1)))');
         Db.Execute('INSERT INTO TestGate VALUES(1,0)');
       end;
-      R := TMigrationRegistry.Create(FAMILY,APP_ID,1,'migration-lab-base-v1');
+      R := TSqliteMigrationRegistry.Create(FAMILY,APP_ID,1,'migration-lab-base-v1');
       try
         R.Add(STEP_ID,1,2,[SQL_DDL,SQL_DML],[SQL_CHECK]);
-        M := TDatabaseMigrationManager.Create(Db,R,'migration-lab');
+        M := TSqliteMigrationManager.Create(Db,R,'migration-lab');
         try
           if Action='init' then
           begin
@@ -147,12 +147,12 @@ begin
             Rejected := False;
             if Action='crash' then
             begin
-              SetMigrationTestProbe(CrashProbe);
+              M.SetMigrationTestProbe(CrashProbe);
               try
                 M.Apply;
                 raise Exception.Create('Crash probe not reached');
               finally
-                SetMigrationTestProbe(nil);
+                M.SetMigrationTestProbe(nil);
                 CrashPhase := '';
               end;
             end;

@@ -1,6 +1,6 @@
 # API reference
 
-Units: `mmigration.sqlite` (engine) and `mmigration.types` (DTO records).
+Canonical units: `mormot.ext.migration.sqlite`, `mormot.ext.migration`, `mormot.ext.migration.types`, and `mormot.ext.migration.backend`. Use `TSqliteMigrationRegistry` and `TSqliteMigrationManager` for SQLite. The table and example below use the original names, available through the compatibility units `mmigration.sqlite` and `mmigration.types`. See [Backend boundary](backend-boundary.md) for generic construction and ownership.
 
 | Type / method | Contract |
 |---|---|

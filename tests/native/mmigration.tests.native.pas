@@ -25,8 +25,8 @@ type
 
 implementation
 
-uses SysUtils, mormot.core.base, mormot.db.raw.sqlite3, mmigration.sqlite,
-  mmigration.types;
+uses SysUtils, mormot.core.base, mormot.db.raw.sqlite3, mormot.ext.migration, mormot.ext.migration.sqlite,
+  mormot.ext.migration.types;
 
 const AppId = 1234567;
 
@@ -48,13 +48,13 @@ begin
   end;
 end;
 
-function NewRegistry: TMigrationRegistry;
+function NewRegistry: TSqliteMigrationRegistry;
 begin
-  Result := TMigrationRegistry.Create('fixture',AppId,1,'fixture-base-v1');
+  Result := TSqliteMigrationRegistry.Create('fixture',AppId,1,'fixture-base-v1');
 end;
 
 procedure TMigrationManagerTests.UpgradeAndRetry;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     S: TMigrationStatus; N: Int64;
 begin
   Db := NewFixture;
@@ -65,7 +65,7 @@ begin
         'UPDATE Item SET Score=7'],['SELECT count(*)=1 FROM Item WHERE Score=7']);
       R.Add('add-index',2,3,['CREATE INDEX IX_Item_Score ON Item(Score)'],
         ['SELECT count(*)=1 FROM sqlite_schema WHERE name=''IX_Item_Score''']);
-      M := TDatabaseMigrationManager.Create(Db,R,'test');
+      M := TSqliteMigrationManager.Create(Db,R,'test');
       try
         S := M.Inspect;
         Check(not S.HasHistory);
@@ -94,7 +94,7 @@ begin
 end;
 
 procedure TMigrationManagerTests.TypedInspection;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Report: TDatabaseMigrationReport; Denied: Boolean; N: Int64;
 begin
   Db := NewFixture;
@@ -102,7 +102,7 @@ begin
     R := NewRegistry;
     try
       R.Add('add-score',1,2,['ALTER TABLE Item ADD COLUMN Score INTEGER'],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'test');
+      M := TSqliteMigrationManager.Create(Db,R,'test');
       try
         Report := M.ReadReport;
         CheckEqual(Report.CurrentVersion,1);
@@ -146,7 +146,7 @@ begin
 end;
 
 procedure TMigrationManagerTests.AtomicFailure;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Denied: Boolean; S: TMigrationStatus; N: Int64;
 begin
   Db := NewFixture;
@@ -155,7 +155,7 @@ begin
     try
       R.Add('failed',1,2,['ALTER TABLE Item ADD COLUMN Score INTEGER',
         'UPDATE Item SET Name=''changed'''],['SELECT 0']);
-      M := TDatabaseMigrationManager.Create(Db,R,'test');
+      M := TSqliteMigrationManager.Create(Db,R,'test');
       try
         M.Baseline;
         Denied := False;
@@ -176,7 +176,7 @@ begin
 end;
 
 procedure TMigrationManagerTests.RejectDrift;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Denied: Boolean; S: TMigrationStatus;
 begin
   Db := NewFixture;
@@ -184,13 +184,13 @@ begin
     R := NewRegistry;
     try
       R.Add('change',1,2,['UPDATE Item SET Name=''two'''],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'test');
+      M := TSqliteMigrationManager.Create(Db,R,'test');
       try M.Baseline; M.Apply; finally M.Free; end;
     finally R.Free; end;
     R := NewRegistry;
     try
       R.Add('change',1,2,['UPDATE Item SET Name=''three'''],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'test');
+      M := TSqliteMigrationManager.Create(Db,R,'test');
       try
         Denied := False;
         try S := M.Inspect; except on E: Exception do Denied := True; end;
@@ -209,7 +209,7 @@ begin
 end;
 
 procedure TMigrationManagerTests.RejectRegistryErrors;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Denied: Boolean;
 begin
   Db := NewFixture;
@@ -229,7 +229,7 @@ begin
       try
         Denied := False;
         try
-          M := TDatabaseMigrationManager.Create(Db,R,'test');
+          M := TSqliteMigrationManager.Create(Db,R,'test');
           M.Free;
         except on E: Exception do Denied := True; end;
         Check(Denied,'Existing transaction rejected');
@@ -241,7 +241,7 @@ end;
 
 
 procedure TMigrationManagerTests.BaselineAtCurrent;
-var A, B: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var A, B: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     N: Int64; SchemaA, SchemaB: RawUtf8; Denied: Boolean; S: TMigrationStatus;
 begin
   A := NewFixture;
@@ -252,7 +252,7 @@ begin
       try
         R.Add('add-score',1,2,['ALTER TABLE Item ADD COLUMN Score INTEGER NOT NULL DEFAULT 0',
           'UPDATE Item SET Score=7'],['SELECT count(*)=1 FROM Item WHERE Score=7']);
-        M := TDatabaseMigrationManager.Create(A,R,'test');
+        M := TSqliteMigrationManager.Create(A,R,'test');
         try
           Denied := False;
           try M.Apply; except on E: Exception do Denied := True; end;
@@ -267,7 +267,7 @@ begin
         B.Execute('ALTER TABLE Item ADD COLUMN Score INTEGER NOT NULL DEFAULT 0');
         B.Execute('UPDATE Item SET Score=7');
         B.Execute('PRAGMA user_version=2');
-        M := TDatabaseMigrationManager.Create(B,R,'test');
+        M := TSqliteMigrationManager.Create(B,R,'test');
         try
           M.Baseline;
           B.Execute('SELECT count(*) FROM SchemaMigration',N);

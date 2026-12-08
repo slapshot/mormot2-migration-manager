@@ -23,7 +23,7 @@ type
 
 implementation
 
-uses SysUtils, mormot.core.base, mormot.db.raw.sqlite3, mmigration.sqlite;
+uses SysUtils, mormot.core.base, mormot.db.raw.sqlite3, mormot.ext.migration, mormot.ext.migration.sqlite;
 
 function NewFixture: TSqlDataBase;
 begin
@@ -44,15 +44,15 @@ begin
   end;
 end;
 
-function NewRegistry: TMigrationRegistry;
+function NewRegistry: TSqliteMigrationRegistry;
 begin
-  Result := TMigrationRegistry.Create('contract-fixture',1234567,1,
+  Result := TSqliteMigrationRegistry.Create('contract-fixture',1234567,1,
     'contract-fixture-v1');
 end;
 
 procedure TMigrationContractTests.RejectStep(const Statement, ExpectedError: RawByteString;
   ExpectSqliteError: Boolean);
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     N: Int64; Denied: Boolean; Before: RawUtf8; S: TMigrationStatus;
 begin
   Db := NewFixture;
@@ -64,7 +64,7 @@ begin
         'UPDATE Item SET Name=''changed'' WHERE ID=1',
         RawUtf8(Statement)
       ],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'contract-test');
+      M := TSqliteMigrationManager.Create(Db,R,'contract-test');
       try
         M.Baseline;
         Before := M.HistoryJson;
@@ -115,7 +115,7 @@ begin
 end;
 
 procedure TMigrationContractTests.RejectConnectionPolicy;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Denied: Boolean; N: Int64; S: TMigrationStatus;
 begin
   Db := NewFixture;
@@ -123,7 +123,7 @@ begin
     R := NewRegistry;
     try
       R.Add('change',1,2,['UPDATE Item SET Name=''changed'' WHERE ID=1'],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'contract-test');
+      M := TSqliteMigrationManager.Create(Db,R,'contract-test');
       try
         M.Baseline;
         Db.Execute('PRAGMA foreign_keys=OFF');
@@ -155,7 +155,7 @@ begin
 end;
 
 procedure TMigrationContractTests.RejectSealedRegistry;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     Denied: Boolean;
 begin
   Db := NewFixture;
@@ -163,7 +163,7 @@ begin
     R := NewRegistry;
     try
       R.Add('first',1,2,['SELECT 1'],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'contract-test');
+      M := TSqliteMigrationManager.Create(Db,R,'contract-test');
       try
         Denied := False;
         try R.Add('second',2,3,['SELECT 1'],['SELECT 1']);
@@ -178,7 +178,7 @@ begin
 end;
 
 procedure TMigrationContractTests.RejectLedgerGapAndObjects;
-var Db: TSqlDataBase; R: TMigrationRegistry; M: TDatabaseMigrationManager;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
     S: TMigrationStatus; Denied: Boolean;
 begin
   Db := NewFixture;
@@ -187,7 +187,7 @@ begin
     try
       R.Add('first',1,2,['SELECT 1'],['SELECT 1']);
       R.Add('second',2,3,['SELECT 1'],['SELECT 1']);
-      M := TDatabaseMigrationManager.Create(Db,R,'contract-test');
+      M := TSqliteMigrationManager.Create(Db,R,'contract-test');
       try
         M.Baseline;
         M.Apply;

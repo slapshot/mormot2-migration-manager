@@ -50,7 +50,7 @@ DEMO_DIR="$(mktemp -d "$ROOT/build/demo/inventory.XXXXXX")"
 (cd "$DEMO_DIR"; "$ROOT/build/bin/migration-demo/migration-demo")
 ```
 
-For application integration, use `mmigration.types` and `mmigration.sqlite` and initialize mORMot2's SQLite library. The caller owns the database, registry, schema verification, backup, maintenance lease and connection policy. Free the manager first. Do not feed untrusted SQL, mix incompatible VFSs or run a migration within an existing transaction. See the [API](docs/api.md) and [contracts](docs/contracts.md).
+For new application integration, use `mormot.ext.migration.types`, `mormot.ext.migration`, and `mormot.ext.migration.sqlite` and initialize mORMot2's SQLite library. The old names remain as compatibility aliases. See [Backend boundary](docs/backend-boundary.md) for the unqualified refactoring candidate. The caller owns the database, registry, schema verification, backup, maintenance lease and connection policy. Free the manager first. Do not feed untrusted SQL, mix incompatible VFSs or run a migration within an existing transaction. See the [API](docs/api.md) and [contracts](docs/contracts.md).
 
 ## Status and license
 

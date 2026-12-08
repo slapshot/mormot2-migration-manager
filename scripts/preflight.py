@@ -27,6 +27,10 @@ def native_log(path):
 
 
 def source_checks():
+    for name in ('mormot.ext.migration.pas', 'mormot.ext.migration.backend.pas', 'mormot.ext.migration.types.pas'):
+        source = (ROOT / 'src' / name).read_text(encoding='utf-8')
+        require(not re.search(r'\bmormot\.db\.raw\.sqlite3\b|\bTSqlDataBase\b|\bTSqlRequest\b', source, re.I),
+                f'Concrete SQLite dependency in {name}')
     for path in (ROOT/"tests").rglob("*.py"):
         compile(path.read_text(encoding="utf-8"), str(path), "exec")
     for path in (ROOT/"scripts").glob("*.sh"):

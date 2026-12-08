@@ -1,5 +1,7 @@
 # Architecture and design contract
 
+**Historical extracted baseline (94a1713).** For the refactored candidate, see [Backend boundary](backend-boundary.md). The diagrams below describe the pre-refactoring design.
+
 Status: extraction candidate, not qualified. The design is intentionally small; the database engine is SQLite and the API takes a mORMot2 TSqlDataBase. It does not abstract over arbitrary DBMSs.
 
 ## Business object model

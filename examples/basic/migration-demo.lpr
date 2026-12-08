@@ -3,9 +3,9 @@ program MigrationDemo;
 {$mode delphi}{$H+}
 
 uses cthreads, BaseUnix, SysUtils, mormot.db.raw.sqlite3.static,
-  mmigration.sqlite, mmigration.example.inventory;
+  mormot.ext.migration, mormot.ext.migration.sqlite, mmigration.example.inventory;
 
-var Registry: TMigrationRegistry;
+var Registry: TSqliteMigrationRegistry;
 begin
   fpUmask(&077);
   try

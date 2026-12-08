@@ -36,6 +36,10 @@ DEMO_DIR="$(mktemp -d "$ROOT/build/demo/inventory.XXXXXX")"
 
 Il programma crea un inventario v1 sintetico, lo valida, crea il baseline, migra a v2 e v3 e verifica che la ripetizione non alteri il ledger. [Sorgente comune](examples/common/mmigration.example.inventory.pas); [esempio multi-database](examples/multiple-databases/README.md) con due clienti indipendenti. Il caller possiede connessione/registry, backup e lease. Liberare prima il manager. SQL revisionato, mai input utente.
 
+## Confine del backend
+
+Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mormot.ext.migration.*`. Le unità storiche restano alias. Per responsabilità, contratti e limiti vedere [Confine del backend](docs/backend-boundary.it.md). La nuova revisione deve ancora essere qualificata.
+
 ## Stato
 
 Leggere il [manuale italiano](docs/TECHNICAL-MANUAL.it.md) per BOM, UML, GRASP, SOLID, contratti, API, test, recovery e prestazioni. Gate nuovo, review indipendente, Debian 13, compatibilità e licenza ancora aperti. Delphi/Windows non dichiarati supportati. Nessuna pubblicazione autorizzata.

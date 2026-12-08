@@ -5,16 +5,16 @@ unit mmigration.example.inventory;
 
 interface
 
-uses mormot.db.raw.sqlite3, mmigration.sqlite;
+uses mormot.db.raw.sqlite3, mormot.ext.migration, mormot.ext.migration.sqlite;
 
-function NewInventoryRegistry: TMigrationRegistry;
+function NewInventoryRegistry: TSqliteMigrationRegistry;
 procedure CreateInventoryV1(const FileName: string);
-procedure UpgradeInventory(const FileName: string; Registry: TMigrationRegistry);
+procedure UpgradeInventory(const FileName: string; Registry: TSqliteMigrationRegistry);
 procedure PrintSqliteRuntime;
 
 implementation
 
-uses SysUtils, mormot.core.base, mmigration.types;
+uses SysUtils, mormot.core.base, mormot.ext.migration.types;
 
 procedure Require(Condition: Boolean; const Msg: string);
 begin
@@ -28,9 +28,9 @@ begin
   Db.Execute('PRAGMA synchronous=FULL');
 end;
 
-function NewInventoryRegistry: TMigrationRegistry;
+function NewInventoryRegistry: TSqliteMigrationRegistry;
 begin
-  Result := TMigrationRegistry.Create('inventory-demo',1234567,1,
+  Result := TSqliteMigrationRegistry.Create('inventory-demo',1234567,1,
     'inventory-v1:Item(ID,Name)');
   try
     Result.Add('stock-quantity',1,2,[
@@ -67,8 +67,8 @@ begin
   finally Db.Free; end;
 end;
 
-procedure UpgradeInventory(const FileName: string; Registry: TMigrationRegistry);
-var Db: TSqlDataBase; M: TDatabaseMigrationManager;
+procedure UpgradeInventory(const FileName: string; Registry: TSqliteMigrationRegistry);
+var Db: TSqlDataBase; M: TSqliteMigrationManager;
     Report: TDatabaseMigrationReport; S: TMigrationStatus;
     N: Int64; Schema, History: RawUtf8;
 begin
@@ -83,7 +83,7 @@ begin
       'Unexpected demo schema');
     Db.Execute('SELECT count(*) FROM Item WHERE ID=1 AND Name=''Demo item''',N);
     Require(N=1,'Unexpected demo data');
-    M := TDatabaseMigrationManager.Create(Db,Registry,'inventory-example');
+    M := TSqliteMigrationManager.Create(Db,Registry,'inventory-example');
     try
       S := M.Inspect;
       Require((S.CurrentVersion=1) and not S.HasHistory,'Expected unbaselined v1');
