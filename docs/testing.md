@@ -20,6 +20,10 @@ The gate runs the native executable without filters. Bash `pipefail` propagates 
 
 The fixture unit provides the subprocess CLI used by the physical oracle. The optimized benchmark provides separate processes for timing, deterministic crashes and concurrency. The demos and the inventory consumer CLI exercise their normal use paths. Preserve their process boundaries and keep the Python verification independent.
 
+### Gate self-verification
+
+[MM-04-QA](evidence-MM-04-QA.md) verifies that an omitted published method, a filtered case, a failed assertion and an unexpected exception cannot silently pass the completeness check. The full gate was rerun on the candidate and the consumer application was rebuilt and tested separately.
+
 ## Integration and crash
 
 `tests/integration/migration-oracle.py` starts the real Pascal runner for each action and uses another Python process for each SQL snapshot. Two DELETE/WAL physical DB cases: init v1, false postcondition after DDL/DML, rollback, exact snapshot, change gate data only, same checksum retry, commit, replay. Verify full schema/data/ledger/application_id/user_version/FK/integrity. Sixteen deterministic SIGKILL cases (8 phases per journal): before DDL, after DDL, after DML, after validation, after ledger, after version, before commit, after commit. Parent waits for flushed marker with timeout, child blocks on stdin, parent kills and reaps before oracle opens database. No sleeps, no deletion of sidecars before recovery. HeapTrc zero required for normal exits only; killed process cannot report a normal shutdown.

@@ -57,11 +57,21 @@ For new application integration, use `mormot.ext.migration.types`, `mormot.ext.m
 
 Generate a separate application with a pinned Git submodule: [external consumer template](examples/consumer/README.md). Unlike the internal examples, it builds solely against its own dependency checkout. [MM-03 consumer qualification](docs/evidence-MM-03.md) passed for the recorded environment.
 
+## Testing strategy
+
+All Pascal unit and contract tests use the native mORMot2 framework, `mormot.core.test`, with `TSynTestsLogged`, `TSynTestCase`, `Check` and `CheckEqual`. The unfiltered runner registers both test classes: 14 published methods, 113 assertions. The gate checks every method, its exact assertion count, case subtotals, aggregate, success marker, process exit and zero unfreed HeapTrc blocks.
+
+Python is deliberately complementary: independent SQL verification, external process orchestration, physical DELETE/WAL database checks, deterministic SIGKILL recovery, compatibility, concurrency and stress. These checks do not replace the native Pascal tests; they independently verify the real compiled executables and database state.
+
+See [native tests and external oracles](docs/testing.md), [Italian testing documentation](docs/testing.it.md) and [MM-04-QA evidence](docs/evidence-MM-04-QA.md). Formatter selection is still open; see [formatting runbook](docs/formatting.md).
+
 ## Qualification status
 
 - MM-02: 113 native assertions, 78 stress scenarios, 16 process-kill tests, four bidirectional standalone compatibility cases and 40 alternating A/B workloads. No material median regression observed in the four tested A/B scenarios ([evidence](docs/evidence-MM-02.md)).
 - MM-03: independent inventory consumer via pinned Git submodule, DELETE/WAL, actual uniqueness failure, rollback/retry/replay; 19 normal process exits with zero HeapTrc unfreed blocks ([evidence](docs/evidence-MM-03.md)).
 - MM-04: integrated into an existing application, replacing its duplicated engine. 2,029 native product assertions and 55 black-box tests passed. Historical qualification on three existing databases preserved all 16 ledger records; a new test-only migration on each isolated copy passed rollback, retry and replay. Original database hashes were unchanged. Manual GUI smoke passed on restored data. These are consumer-level results, not additional standalone library assertions.
+
+- MM-04-QA (11 December 2026): full standalone gate and downstream application regression passed; 113 native assertions in 14 methods, 78 stress scenarios, 16 SIGKILL checkpoints, four compatibility cases, 73 zero-leak normal-exit HeapTrc reports. Separate downstream qualification: 5,563 native assertions and 64 black-box tests. No Pascal source changes. [Evidence](docs/evidence-MM-04-QA.md).
 
 Qualified profile: Linux x86-64, FPC 3.2.5, official upstream mORMot2 18b2c462, dynamic SQLite 3.54.1. PostgreSQL is planned; no PostgreSQL backend is available yet. Independent review, Debian 13, other compilers/platforms and a formal release remain pending.
 

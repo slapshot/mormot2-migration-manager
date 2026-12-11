@@ -258,6 +258,8 @@ UpgradeInventory configura FK/FULL, verifica schema e seed, costruisce il manage
 
 ## 11. Metodologia dei test
 
+I test nativi Pascal usano `mormot.core.test` (`TSynTestCase`, `TSynTestsLogged`, `Check`, `CheckEqual`). Il gate verifica ogni metodo pubblicato e i conteggi esatti, non soltanto il codice di uscita. Python è riservato agli oracle esterni complementari e all'orchestrazione dei processi. [Evidenze MM-04-QA](evidence-MM-04-QA.md).
+
 Lo unit test originale verificava già rollback dopo DDL, DML e postcondizione falsa. I test su DB fisici approfondiscono il comportamento con processi indipendenti, crash e grandi volumi, non sostituiscono i test unitari.
 
 | Livello | Copertura candidata |

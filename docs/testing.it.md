@@ -20,6 +20,10 @@ Il gate esegue il binario nativo senza filtri. `pipefail` di Bash propaga un cod
 
 L'unità fixture fornisce la CLI che l'oracle fisico esegue in processi figli. Il benchmark ottimizzato usa processi separati per misurazioni, crash deterministici e concorrenza. I demo e la CLI del consumer esercitano i rispettivi percorsi d'uso. Preservare questi confini di processo e l'indipendenza delle verifiche Python.
 
+### Verifica del gate stesso
+
+[MM-04-QA](evidence-MM-04-QA.md) verifica che un metodo pubblicato mancante, una classe filtrata, un'asserzione fallita e un'eccezione imprevista non superino silenziosamente il controllo di completezza. Gate full rieseguito sul candidato e ricompilazione/regressione separata dell'applicazione consumer.
+
 ## Integrazione e crash
 
 `tests/integration/migration-oracle.py` avvia il runner Pascal per ogni azione e un altro processo Python per ogni snapshot SQL. Su due database fisici DELETE e WAL inizializza v1, provoca una postcondizione falsa dopo DDL/DML, verifica il rollback con snapshot esatto, modifica solo i dati che condizionano la postcondizione, riprova con lo stesso checksum, verifica commit e replay. Controlla schema, dati, ledger, application_id, user_version, FK e integrità. Sedici casi SIGKILL deterministici, otto per journal: prima del DDL, dopo DDL, DML, validazione, ledger e versione, prima e dopo commit. Il padre attende un marcatore con timeout, termina il figlio bloccato su stdin e ne attende l'uscita prima della riapertura. Il recovery avviene con i sidecar presenti. HeapTrc è richiesto per le uscite normali.

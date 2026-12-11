@@ -45,11 +45,21 @@ Il candidato di refactoring separa il core dall'adapter SQLite nelle unità `mor
 
 [Template MM-03](examples/consumer/README.md): genera un repository Git separato, con submodule fissato e test di migrazione su inventario sintetico. La [qualifica MM-03](docs/evidence-MM-03.md) è superata nel profilo documentato.
 
+## Strategia di testing
+
+Tutti i test unitari e di contratto Pascal utilizzano il framework nativo mORMot2, `mormot.core.test`, con `TSynTestsLogged`, `TSynTestCase`, `Check` e `CheckEqual`. Il runner senza filtri registra entrambe le classi: 14 metodi pubblicati, 113 asserzioni. Il gate verifica ogni metodo, il conteggio esatto delle asserzioni, i subtotali, il totale, il marcatore di successo, il codice di uscita e zero blocchi residui HeapTrc.
+
+Python è volutamente complementare: oracle SQL indipendente, orchestrazione di processi esterni, verifica dei database fisici DELETE/WAL, recovery deterministico SIGKILL, compatibilità, concorrenza e stress. Non sostituisce i test nativi Pascal: verifica indipendentemente i binari reali e lo stato del database.
+
+Vedere [test nativi e oracle esterni](docs/testing.it.md), [documentazione inglese](docs/testing.md) ed [evidenze MM-04-QA](docs/evidence-MM-04-QA.md). Scelta del formatter ancora aperta: [procedura di formattazione](docs/formatting.md).
+
 ## Stato della qualificazione
 
 - MM-02: 113 asserzioni native, 78 scenari stress, 16 test di terminazione del processo, quattro casi di compatibilità bidirezionale standalone e 40 workload A/B alternati. Nessuna regressione mediana materialmente rilevante nei quattro scenari misurati ([evidenze](docs/evidence-MM-02.md)).
 - MM-03: consumer inventario indipendente con Git submodule fissato, DELETE/WAL, errore UNIQUE reale, rollback, retry e replay; 19 processi conclusi con zero blocchi residui HeapTrc ([evidenze](docs/evidence-MM-03.md)).
 - MM-04: integrazione in un'applicazione esistente, sostituendo il motore duplicato. Superate 2.029 asserzioni native del prodotto e 55 test black-box. Qualifica su tre database esistenti: tutte le 16 righe storiche conservate, nuove migrazioni di prova sulle copie isolate con rollback, retry e replay. Hash dei database originali invariati; smoke GUI su dati ripristinati superato. Questi sono risultati del prodotto consumer, non asserzioni aggiuntive della libreria.
+
+- MM-04-QA (11 dicembre 2026): gate standalone full e regressione dell'applicazione consumer superati; 113 asserzioni native in 14 metodi, 78 scenari stress, 16 checkpoint SIGKILL, quattro casi di compatibilità, 73 report HeapTrc senza blocchi residui. Qualifica separata consumer: 5.563 asserzioni native e 64 test black-box. Sorgenti Pascal invariati. [Evidenze](docs/evidence-MM-04-QA.md).
 
 Profilo qualificato: Linux x86-64, FPC 3.2.5, mORMot2 ufficiale 18b2c462, SQLite 3.54.1 dinamica. PostgreSQL è pianificato, non ancora implementato. Restano review indipendente, Debian 13, altri compilatori/piattaforme e release formale.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## MM-04-QA — Native test completeness (2026-12-11)
+
+- Harden the native test-result preflight and exercise negative gate checks.
+- Full standalone and downstream product qualification passed; preserve exact qualified source tree.
+- Add conservative Pascal token checker and formatter runbook; bulk formatting deferred.
+- Clarify native mORMot2 testing versus independent Python oracles in bilingual documentation.
+- No Pascal source or migration behavior changes. [Evidence](docs/evidence-MM-04-QA.md).
+
 ## Licensing and MM-04 adoption — 2026-12-08
 
 - Adopt upstream-style MPL/GPL/LGPL tri-license, Free Pascal linking exception, and GPL 3.0 documentation license.

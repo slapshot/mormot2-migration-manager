@@ -258,6 +258,8 @@ Inside UpgradeInventory the caller configures FK/FULL, validates known schema an
 
 ## 11. Testing methodology
 
+Native Pascal tests use `mormot.core.test` (`TSynTestCase`, `TSynTestsLogged`, `Check`, `CheckEqual`). The gate independently verifies each published method and exact counts, not only exit status. Python is reserved for complementary external oracles and process orchestration. [MM-04-QA evidence](evidence-MM-04-QA.md).
+
 The original unit test already verified rollback after DDL, DML and false postcondition. Physical DB tests were added to verify real process boundaries, recovery and large volumes rather than replace unit tests.
 
 | Level | Qualified MM-02 coverage |
