@@ -17,4 +17,4 @@ This is an author-side static review, not independent review or execution. The o
 | R11 | Public licensing and attribution | Tri-license selected by owner on 2026-12-08; attribution audit remains part of release review |
 | R12 | Compatibility after unit relocation | Exact engine source comparison after normalizing names/comments, independent hash oracle, old/new physical DB test |
 
-No change to the original application's repository. Full and standalone compatibility campaigns passed (see [MM-02](evidence-MM-02.md)); Original product compatibility passed in MM-04 (see README); Debian 13 and independent review remain required. Do not treat 2024 product assertions as library assertions. No source-level claim of Delphi support until tested.
+MM-02 passed the full standalone gate with 113 assertions and standalone reference compatibility. MM-04 separately qualified integration with the original product and recorded 2,029 native product assertions. Debian 13 and independent review remain open. [MM-02 evidence](evidence-MM-02.md) · [Qualification status](../README.md#qualification-status)

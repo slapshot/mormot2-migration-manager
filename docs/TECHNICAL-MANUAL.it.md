@@ -262,7 +262,7 @@ Lo unit test originale verificava già rollback dopo DDL, DML e postcondizione f
 
 | Livello | Copertura candidata |
 |---|---|
-| Native | 6 metodi originali TSynTestCase + 6 negativi aggiuntivi, HeapTrc |
+| Test nativi | 14 metodi pubblicati TSynTestCase in due suite, 113 asserzioni, HeapTrc |
 | Integrazione fisica | 2 journal, snapshot rollback/retry/replay |
 | Crash | 16 SIGKILL deterministici, 8 per journal |
 | Dirty spill | 2 crash grandi, contatore e sidecar osservati |
@@ -271,7 +271,7 @@ Lo unit test originale verificava già rollback dopo DDL, DML e postcondizione f
 | Compatibilità | 4 scenari bidirezionali fisici opzionali |
 | Release ordinaria | 2 programmi esempio, audit simboli hook |
 
-Oracle in processo distinto con propria libreria SQLite, verifica righe, schema, versioni e digest indipendenti. Non si fida del solo output del manager. Fault injection: marker flush, stdin bloccato, SIGKILL e wait, nessuno sleep arbitrario. HeapTrc zero per uscite ordinarie, non per processo ucciso. Snapshot al primo reopen prima del retry. Solo fixture private sintetiche. Smoke ridotto, full prima della release. [Matrice e gate](testing.md).
+Oracle in processo distinto con propria libreria SQLite, verifica righe, schema, versioni e digest indipendenti. Non si fida del solo output del manager. Fault injection: marker flush, stdin bloccato, SIGKILL e wait, nessuno sleep arbitrario. HeapTrc zero per uscite ordinarie, non per processo ucciso. Snapshot al primo reopen prima del retry. Solo fixture private sintetiche. Smoke ridotto, full prima della release. [Matrice e gate](testing.it.md).
 
 ## 12. Prestazioni e complessità
 
@@ -293,9 +293,9 @@ Binario benchmark -O2 con hook, senza HeapTrc; esempio ordinario senza hook. Tim
 
 ## 13. Build compatibilità e qualifica
 
-[README](../README.it.md), [profili](compatibility.md). Quattro output isolati: native HeapTrc, bench strumentato, esempio basic e multi-db ordinari. Linux x86_64, FPC 3.2.5 e pin mORMot2 esatto. Static richiede snapshot sorgenti/oggetto 3.51.3 esplicita e verificata; percorso indipendente dynamic candidato via NOSQLITE3STATIC e libreria compatibile >=3.51.3. Nessun download/patch. Gate smoke/full produce tar.xz privato anche in caso di errore ordinario. Opzionale reference gate old→new e new→old con definizioni sintetiche identiche, snapshot e hash. Estrazione preserva SQL, framing e DDL ledger esatto; confronto sorgente dopo normalizzazione di namespace, macro e commenti. Compatibilità binaria ancora da attestare.
+[README](../README.it.md), [profili](compatibility.md). Quattro output isolati: native HeapTrc, bench strumentato, esempio basic e multi-db ordinari. Linux x86_64, FPC 3.2.5 e pin mORMot2 esatto. Static richiede snapshot sorgenti/oggetto 3.51.3 esplicita e verificata; il profilo dinamico usa NOSQLITE3STATIC e una libreria compatibile >=3.51.3. Nessun download/patch. Gate smoke/full produce tar.xz privato anche in caso di errore ordinario. Opzionale reference gate old→new e new→old con definizioni sintetiche identiche, snapshot e hash. Estrazione preserva SQL, framing e DDL ledger esatto; confronto sorgente dopo normalizzazione di namespace, macro e commenti. MM-02 ha verificato la compatibilità binaria standalone.
 
-Prima pubblicazione: build/gate da clone pulito e full, review indipendente, audit evidenze, Debian 13, dimostrare dipendenze indipendenti accessibili agli utenti, compatibilità reference e integrazione nel prodotto separata, verifica attribuzioni licenza e audit dati privati/storia git. Non dichiarare Delphi/Windows senza gate. Nessun sorgente o binario mORMot2 ridistribuito qui.
+MM-03 ha qualificato la configurazione indipendente delle dipendenze dinamiche. MM-04 ha qualificato l'integrazione nel prodotto. Per la release, rieseguire il gate full sulla revisione esatta da un clone pulito, completare la review indipendente, qualificare Debian 13 e verificare attribuzioni, evidenze e cronologia del repository. [Checklist di qualificazione](QUALIFICATION-CHECKLIST.md)
 
 ## 14. Limiti e roadmap
 

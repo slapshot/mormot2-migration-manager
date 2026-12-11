@@ -260,9 +260,9 @@ Inside UpgradeInventory the caller configures FK/FULL, validates known schema an
 
 The original unit test already verified rollback after DDL, DML and false postcondition. Physical DB tests were added to verify real process boundaries, recovery and large volumes rather than replace unit tests.
 
-| Level | Candidate coverage |
+| Level | Qualified MM-02 coverage |
 |---|---|
-| Native | 6 original TSynTestCase methods, 6 added negative methods; HeapTrc |
+| Native | 14 published TSynTestCase methods across two cases, 113 assertions, HeapTrc |
 | Physical integration | 2 journals, exact snapshots before failure, rollback, retry and replay |
 | Crash | 16 deterministic SIGKILL checkpoints (8 per journal) |
 | Dirty spill | 2 large crash cases, counter and sidecar observed |
@@ -295,7 +295,7 @@ The benchmark binary uses -O2 and conditional instrumentation but not HeapTrc; o
 
 See [README](../README.md) and [compatibility](compatibility.md). Scripts build four independent output directories: native HeapTrc tests, instrumented bench, basic and multi-db ordinary demo. Linux x86_64 first; FPC 3.2.5 and exact mORMot2 pin. Static profile requires supplied verified 3.51.3 source/object snapshot, no private paths; dynamic profile uses NOSQLITE3STATIC and a compatible SQLite >=3.51.3. No download, no automatic patch. Gate smoke/full creates private tar.xz, including error marker on ordinary failure. Optional reference gate tests old→new and new→old on identical synthetic definitions, comparing oracle snapshots and hashes. The extraction preserves SQL, framing and exact ledger DDL; source equality checked after reversing namespace/define/comments. MM-02 standalone binary compatibility was demonstrated; original product compatibility remains separate.
 
-Before publication: execute clean clone gate and full suite; inspect all evidence, review independently, qualify Debian 13, demonstrate independent dynamic or public static dependency setup, validate reference compatibility and product integration separately, check license attribution and inspect repository/history for private material. No untested Delphi/Windows claim. No source or binary redistribution of mORMot2 here.
+MM-03 qualified the independent dynamic dependency setup. MM-04 qualified the product integration. For release, rerun the full gate on the exact candidate from a clean clone, review independently, qualify Debian 13, and audit attribution, evidence and repository history. [Qualification checklist](QUALIFICATION-CHECKLIST.md)
 
 ## 14. Limitations and roadmap
 
