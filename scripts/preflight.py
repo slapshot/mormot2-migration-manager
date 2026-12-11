@@ -8,6 +8,29 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Per-method counts from the qualified, unfiltered mORMot2 run (MM-02).
+# Update these expectations alongside intentional native coverage changes.
+NATIVE_CASES = (
+    ("Migration manager tests", (
+        ("Upgrade and retry", 11),
+        ("Typed inspection", 23),
+        ("Atomic failure", 6),
+        ("Reject drift", 3),
+        ("Reject registry errors", 4),
+        ("Baseline at current", 9),
+    )),
+    ("Migration contract tests", (
+        ("Sql failure", 9),
+        ("Unique failure", 9),
+        ("Deferred foreign key failure", 9),
+        ("Reject connection policy", 9),
+        ("Reject sealed registry", 3),
+        ("Reject ledger gap and objects", 3),
+        ("Backend boundary", 9),
+        ("Instance fault isolation", 6),
+    )),
+)
+
 
 def require(condition, message):
     if not condition:
@@ -16,13 +39,32 @@ def require(condition, message):
 
 def native_log(path):
     log = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", path.read_text(errors="replace"))
-    manager = re.search(r"Total failed:\s*0\s*/\s*(\d+)\s*-\s*Migration manager tests PASSED", log, re.I)
-    contracts = re.search(r"Total failed:\s*0\s*/\s*(\d+)\s*-\s*Migration contract tests PASSED", log, re.I)
-    require(manager and int(manager.group(1)) == 56, "Original 56 assertions not proved")
-    require(contracts and int(contracts.group(1)) > 0, "Additional contract suite not proved")
-    total = re.search(r"Total assertions failed for all test suits:\s*0\s*/\s*([\d,]+)", log)
-    require(total and int(total.group(1).replace(",", "")) ==
-            int(manager.group(1))+int(contracts.group(1)), "Native assertion total mismatch")
+    success = "! All tests passed successfully."
+    records = []
+    for line in log.splitlines():
+        line = line.strip()
+        if line.startswith(("- ", "Total failed:")):
+            records.append(line.partition("  ")[0])  # omit mORMot2's timing suffix
+        elif line.startswith("Total assertions failed for all test suits:"):
+            records.append(" ".join(line.split()))
+        elif line.startswith("!"):
+            require(line == success, f"Native failure: {line}")
+            records.append(line)
+
+    expected = []
+    total = 0
+    for case, methods in NATIVE_CASES:
+        for method, count in methods:
+            assertion_word = "assertion" if count == 1 else "assertions"
+            expected.append(f"- {method}: {count:,} {assertion_word} passed")
+        subtotal = sum(count for _, count in methods)
+        expected.append(f"Total failed: 0 / {subtotal:,} - {case} PASSED")
+        total += subtotal
+    expected.extend((f"Total assertions failed for all test suits: 0 / {total:,}", success))
+    for index, expectation in enumerate(expected):
+        actual = records[index] if index < len(records) else "(missing)"
+        require(actual == expectation, f"Expected native result {expectation!r}, got {actual!r}")
+    require(len(records) == len(expected), "Extra native result records")
     print("===== NATIVE COMPLETENESS PASS =====")
 
 

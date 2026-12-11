@@ -2,7 +2,7 @@
 
 **Componente indipendente in fase pre-release — milestone SQLite qualificata.**
 
-[English](README.md) · [Manuale tecnico](docs/TECHNICAL-MANUAL.it.md) · [Technical manual](docs/TECHNICAL-MANUAL.md)
+[English](README.md) · [Manuale tecnico](docs/TECHNICAL-MANUAL.it.md) · [Technical manual](docs/TECHNICAL-MANUAL.md) · [Test](docs/testing.it.md) · [Formattazione](docs/formatting.md#procedura-di-formattazione-pascal)
 
 Motore leggero di migrazioni SQLite versionate per Object Pascal e mORMot2, indipendente dal dominio, dall'ORM e dalla GUI. Registry lineare e immutabile, checksum SHA256, transazione per singolo passo, controlli SQL, integrità e FK, ledger e versione atomici, baseline esplicita, report tipizzato/JSON. Non genera automaticamente differenze di schema distruttive.
 

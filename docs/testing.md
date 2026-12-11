@@ -1,10 +1,24 @@
 # Testing and qualification
 
-**MM-02 standalone results:** see [qualification evidence](evidence-MM-02.md). Subsequent revisions require their own gates.
+English · [Italiano](testing.it.md)
+
+[MM-02](evidence-MM-02.md) qualified the standalone library. [MM-03](evidence-MM-03.md) qualified the external inventory consumer. MM-04 qualified product integration separately at the recorded revisions. [Qualification status](../README.md#qualification-status)
 
 ## Native tests
 
-Six original TSynTestCase methods are preserved: UpgradeAndRetry, TypedInspection, AtomicFailure, RejectDrift, RejectRegistryErrors and BaselineAtCurrent. They cover the original 56 assertions; actual standalone assertion count will come from the runner. Six new negative methods cover SQL failure after DDL, UNIQUE failure, deferred foreign key violation, unsafe connection policy, sealed registry and altered ledger objects/gaps. The new cases are unexecuted candidates. TSynTestsLogged, -gh and separate HeapTrc evidence; the gate requires no unfreed blocks and a successful native exit. The old application's 2024 assertions are not a library test count.
+`migration-tests.lpr` calls `TSynTestsLogged.RunAsConsole` from `mormot.core.test`. Its published `Migration` group registers both `TSynTestCase` classes through `AddCase`. The framework discovers their published methods, counts assertions, and returns exit 1 for failed assertions or test exceptions.
+
+| Case | Published methods | Assertions |
+|---|---:|---:|
+| `TMigrationManagerTests` | 6 | 56 |
+| `TMigrationContractTests` | 8 | 57 |
+| Total | 14 | 113 |
+
+The manager case covers upgrade/retry, typed inspection, atomic rollback, drift, registry validation and baseline at a known version. The contract case covers SQL and UNIQUE failures, deferred foreign keys, connection policy, sealed registries, ledger gaps and extra objects, the backend boundary and instance-local fault isolation. Both cases use synthetic in-memory databases.
+
+The gate runs the native executable without filters. Bash `pipefail` propagates a nonzero exit through `tee`. `preflight.py --native-log` checks the ordered method results and exact assertion counts, both case subtotals, the aggregate and the final success marker. Update the expectations alongside intentional coverage changes. The `-gh` build must report zero unfreed blocks in a separate HeapTrc log.
+
+The fixture unit provides the subprocess CLI used by the physical oracle. The optimized benchmark provides separate processes for timing, deterministic crashes and concurrency. The demos and the inventory consumer CLI exercise their normal use paths. Preserve their process boundaries and keep the Python verification independent.
 
 ## Integration and crash
 
@@ -34,7 +48,7 @@ MM_REFERENCE_ROOT_VAR=MM_MIGRATION_LAB_ROOT \
 MM_PROFILE=smoke bash scripts/gate.sh
 ```
 
-Reference runner must use the `--migration-manager-lab init|fail|apply|replay delete|wal` protocol, identical fixture marker, SQL/hash protocol and HeapTrc. This proves compatibility for the shared synthetic definitions, not all application migrations. Product integration still requires its own gate.
+The reference runner uses the `--migration-manager-lab init|fail|apply|replay delete|wal` protocol, identical fixture marker, SQL/hash protocol and HeapTrc. This covers the shared synthetic definitions. Product integration uses its own gate.
 
 ## Release audit and evidence
 
@@ -42,4 +56,4 @@ Examples build without MM_NATIVE_TESTS and use separate unit directories. Gate c
 
 ## Remaining qualification
 
-Full Omarchy gate and standalone reference test passed; see [MM-02 evidence](evidence-MM-02.md). Remaining: original product runner, independent source review, Debian 13, public dependency installation instructions and license review. No claims of power-loss safety, crash within commit, encrypted DB, network filesystems, untested compiler, or live backup/restore. No merge into a product or release based on a smoke run alone.
+Independent source review, Debian 13 and the final release audit remain open. See the [qualification checklist](QUALIFICATION-CHECKLIST.md). Each new qualification records its revision, toolchain, SQLite source ID, binary digests, exit code and archive. The smoke profile exercises a reduced workload. Power-loss safety, termination during commit, encrypted databases, network filesystems, other compilers and live backup/restore remain outside this campaign.
