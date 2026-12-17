@@ -129,23 +129,40 @@ function TPhysicalOracleTests.RunChild(const Args: array of TRunArg;
   const LabelText: string; Native: Boolean): RawByteString;
 var
   P: TExternalProcess;
-  Env: TRunArg;
+  ChildArgs: array of TRunArg;
   Heap, Err: string;
   L: TStringList;
+  I, Code, ZeroLines: Integer;
 begin
   Heap := FEvidence + '/' + LabelText + '.heap.log';
-  Env := TRunArg('MM_MIGRATION_LAB_ROOT=' + FFixture + #0 +
-    'HEAPTRC=log=' + Heap + #0#0);
+  // env(1) replaces inherited names rather than appending duplicates.
+  // Arguments remain literal; no shell and no process-global env mutation.
+  SetLength(ChildArgs, Length(Args) + 7);
+  ChildArgs[0] := '/usr/bin/env';
+  ChildArgs[1] := '-u';
+  ChildArgs[2] := 'HEAPTRC';
+  ChildArgs[3] := '-u';
+  ChildArgs[4] := 'MM_MIGRATION_LAB_ROOT';
+  ChildArgs[5] := TRunArg('MM_MIGRATION_LAB_ROOT=' + FFixture);
+  ChildArgs[6] := TRunArg('HEAPTRC=log=' + Heap);
+  for I := 0 to High(Args) do
+    ChildArgs[I+7] := Args[I];
   P := TExternalProcess.Create;
   try
-    Must(P.Start(Args, Env, FFixture, RUN_PROCESS - [roStderrMerge] +
-      [roStderrPipe, roEnvAddExisting, roCloseChildren]), LabelText + ': start');
-    // No output callbacks: the worker cannot silently discard callback errors.
-    Must(P.WaitFor(60000) = 0, LabelText + ': exit');
+    Must(P.Start(ChildArgs, '', FFixture, RUN_PROCESS - [roStderrMerge] +
+      [roStderrPipe, roCloseChildren]), LabelText + ': start');
+    // Capture diagnostics even if the child returns an error.
+    Code := P.WaitFor(60000);
+    if P.Running then
+    begin
+      P.Kill;
+      P.WaitFor(5000);
+    end;
     Result := P.ReadAvailable;
     Err := string(P.ReadErrorAvailable);
     SaveText(FEvidence + '/' + LabelText + '.log', Result);
     SaveText(FEvidence + '/' + LabelText + '.stderr.log', RawByteString(Err));
+    Must(Code = 0, LabelText + ': exit');
     Must(P.ExitCode = 0, LabelText + ': stored exit');
     Must(Err = '', LabelText + ': unexpected stderr');
   finally
@@ -156,10 +173,11 @@ begin
     L := TStringList.Create;
     try
       L.Text := string(ReadText(Heap));
-      L.Text := Trim(L.Text);
-      // HeapTrc is separate from application stdout.
-      Must(Pos(#10'0 unfreed memory blocks : 0'#10, #10 + L.Text + #10) > 0,
-        LabelText + ': HeapTrc zero');
+      ZeroLines := 0;
+      for I := 0 to L.Count - 1 do
+        if Trim(L[I]) = '0 unfreed memory blocks : 0' then
+          Inc(ZeroLines);
+      Must(ZeroLines = 1, LabelText + ': HeapTrc zero');
     finally
       L.Free;
     end;
@@ -368,7 +386,7 @@ var
   Ledger, Cols: TJSONArray;
   Root, Suffix: string;
   I: Integer;
-const Suffixes: array[0..4] of string = ('','-wal','-shm','-journal','');
+const Suffixes: array[0..3] of string = ('','-wal','-shm','-journal');
 begin
   FBinary := GetEnvironmentVariable('MM_ORACLE_BINARY');
   FSelf := ExpandFileName(ParamStr(0));
@@ -387,7 +405,9 @@ begin
   ReplayedState:=nil; FailedPlan:=nil; AppliedPlan:=nil; Replay:=nil;
   try
     SaveText(FFixture+'/lab.owner','LAB-MIGRATION-01'#10);
-    Action('init',Journal).Free;
+    // init is required to return no plan.
+    FailedPlan := Action('init',Journal);
+    FreeAndNil(FailedPlan);
     BeforeState := State('01-before');
     ValidCommon(BeforeState,Journal,1);
     EqualJson(Field(BeforeState,'item'),'[[1,"one"],[2,"two"],[3,"three"]]','seed data');
