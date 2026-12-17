@@ -425,6 +425,9 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--snapshot":
         print(json.dumps(snapshot(Path(sys.argv[2]))))
         return
+    normal_only = len(sys.argv) == 4 and sys.argv[1] == "--normal-only"
+    if normal_only:
+        del sys.argv[1]
     require(len(sys.argv) == 3, "usage: migration-oracle.py BIN EVIDENCE_DIR")
     binary, staging = map(lambda x: Path(x).resolve(strict=True), sys.argv[1:])
     with contextlib.closing(sqlite3.connect(":memory:")) as conn:
@@ -438,6 +441,8 @@ def main():
     for journal in ("delete", "wal"):
         run_case(binary, staging, journal)
     print("===== LAB-MIGRATION-01A ORACLE PASS (2 profiles) =====", flush=True)
+    if normal_only:
+        return
     results = [run_crash_case(binary, staging, journal, phase)
                for journal in ("delete", "wal") for phase in CRASH_PHASES]
     require(len(results) == 16 and all(r["verified"] for r in results), "Crash matrix incomplete")

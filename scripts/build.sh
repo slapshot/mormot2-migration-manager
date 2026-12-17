@@ -62,9 +62,10 @@ case "${1:-all}" in
     ;;
   tests) build migration-tests tests/native/migration-tests.lpr -gh -dMM_NATIVE_TESTS ;;
   bench) build migration-bench tests/stress/migration-bench.lpr -dMM_NATIVE_TESTS ;;
+  oracle) build migration-oracle-native tests/integration/migration-oracle-native.lpr -gh "-Fu$ROOT/tests/integration" ;;
   examples)
     build migration-demo examples/basic/migration-demo.lpr
     build migration-multi examples/multiple-databases/migration-multi.lpr
     ;;
-  *) echo "Usage: build.sh [all|tests|bench|examples]"; exit 2 ;;
+  *) echo "Usage: build.sh [all|tests|bench|examples|oracle]"; exit 2 ;;
 esac
