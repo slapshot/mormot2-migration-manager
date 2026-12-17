@@ -75,7 +75,9 @@ for profile in parity native; do
   if [[ "$profile" == parity ]]; then export MM_ORACLE_PYTHON="$(command -v python3)"; fi
   HEAPTRC="log=$OUT/$profile.heap.log" run_tty "$profile" "$ORACLE"
   heap_zero "$OUT/$profile.heap.log"
-  grep -Eq '^NATIVE_RESULT assertions=[1-9][0-9]* failed=0 cases_failed=0$' "$OUT/$profile.log"
+  expected=358
+  [[ "$profile" != parity ]] || expected=418
+  grep -Fxq "NATIVE_RESULT assertions=$expected failed=0 cases_failed=0" "$OUT/$profile.log"
   for journal in delete wal; do grep -Fxq "MM_NATIVE_ORACLE_CASE journal=$journal snapshots=5 result=PASS" "$OUT/$profile.log"; done
 done
 mkdir "$OUT/python"
