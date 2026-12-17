@@ -73,3 +73,15 @@ MM05_REVIEW_RESULT healthy=PASS killed=4 equivalent=PASS
 ```
 
 All genuine product failures and unexpected qualification failures remain visible in red on the shell and return nonzero. Expected mutation failures are displayed as green PASS [EXPECTED FAILURE] only after the classification gates succeed; raw ANSI diagnostics remain in the archive. Send the outer MM05-REVIEW-*-analysis.tar.xz (including its nested healthy-control archive) and its .sha256, plus the separate first MM05-*-analysis.tar.xz and its .sha256. On failure, send the matching failure archive and checksum if produced; preflight failures before staging instead require the shell diagnostic. Everything remains in repository-local build/evidence/. This is a runbook, not evidence of a new run: the revised presentation gate still requires the actual workstation run.
+
+## Milestone closeout — 17 December 2026
+
+Actual operator rerun at be8ba77afcfa4c2150be44287f34937e0020163c with downstream fb7f175d1e6ad398e6a66dda417a6ceef5a192c9. Independent archive checksum/XZ/log review:
+
+| Archive | SHA-256 | Result |
+|---|---|---|
+| MM05-20261217T220916Z-nHe0q5vX-analysis.tar.xz | 0bf34872446bb636a14b3ddf7becaac383a32cd43d94dd7918398f2a09cd634d | 900/900 assertions; 54 HeapTrc zero |
+| MM05-20261217T220932Z-kbjHwedO-analysis.tar.xz | fde0451738adfb3b199c8edf9287ef8e478dc0f5d2dc9292529d825c2f4ec20d | 900/900 assertions; 54 HeapTrc zero |
+| MM05-REVIEW-20261217T220932Z-UwtP2XIg-analysis.tar.xz | 6fc96c3152d44852aaecff960be4859fd2810abde615e8e6b345b3dfb6f6adb8 | 4/4 mutants detected; equivalent 124/124; 31 additional HeapTrc zero |
+
+Both healthy profiles include 124 native, 358 native oracle, 418 parity assertions and Python DELETE/WAL PASS. Updated presentation gate executed successfully; expected mutation failures recorded and classified. Native-only / Python wall times 290/850 ms and 294/824 ms; single observations, not statistical benchmarks. The healthy-control archive inside the review is not counted twice. User approved consolidation of this tested milestone to dev/main; default product gate and production dependency pins remain unchanged. No Python deletion. The new parallel campaign is separate and must not enter this milestone until qualified. On dev/main use the same commands above with the branch check/pull adjusted to the chosen branch; framework SHA and script hashes unchanged.
