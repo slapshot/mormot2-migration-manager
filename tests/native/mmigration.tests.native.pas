@@ -15,8 +15,10 @@ type
     procedure TypedInspection;
     /// A failed postcondition rolls back DDL, data, ledger and version.
     procedure AtomicFailure;
-    /// Changed definition, future version and wrong family.
-    procedure RejectDrift;
+    /// Each guard starts from a valid, independent fixture.
+    procedure RejectDefinitionDrift;
+    procedure RejectUnsupportedVersion;
+    procedure RejectWrongFamily;
     /// Reject gaps, duplicate IDs and active transactions.
     procedure RejectRegistryErrors;
     /// Current-schema baseline equivalent to a verified upgrade.
@@ -175,9 +177,22 @@ begin
   finally Db.Free; end;
 end;
 
-procedure TMigrationManagerTests.RejectDrift;
+procedure ExpectInspectError(Test: TSynTestCase; M: TSqliteMigrationManager;
+  const Expected: string);
+var S: TMigrationStatus; Actual: string;
+begin
+  Actual := '';
+  try
+    S := M.Inspect;
+  except
+    on E: Exception do Actual := E.Message;
+  end;
+  Test.CheckEqual(Actual, Expected, 'inspect rejection reason');
+end;
+
+procedure TMigrationManagerTests.RejectDefinitionDrift;
 var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
-    Denied: Boolean; S: TMigrationStatus;
+    S: TMigrationStatus;
 begin
   Db := NewFixture;
   try
@@ -185,24 +200,74 @@ begin
     try
       R.Add('change',1,2,['UPDATE Item SET Name=''two'''],['SELECT 1']);
       M := TSqliteMigrationManager.Create(Db,R,'test');
-      try M.Baseline; M.Apply; finally M.Free; end;
+      try
+        M.Baseline;
+        M.Apply;
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,2);
+        Check(S.HasHistory);
+        CheckEqual(S.Pending,0);
+      finally M.Free; end;
     finally R.Free; end;
     R := NewRegistry;
     try
       R.Add('change',1,2,['UPDATE Item SET Name=''three'''],['SELECT 1']);
       M := TSqliteMigrationManager.Create(Db,R,'test');
       try
-        Denied := False;
-        try S := M.Inspect; except on E: Exception do Denied := True; end;
-        Check(Denied,'Changed definition rejected');
-        Db.Execute('PRAGMA user_version=99');
-        Denied := False;
-        try S := M.Inspect; except on E: Exception do Denied := True; end;
-        Check(Denied,'Future version rejected');
+        ExpectInspectError(Self,M,'Migration history checksum mismatch');
+      finally M.Free; end;
+    finally R.Free; end;
+  finally Db.Free; end;
+end;
+
+procedure TMigrationManagerTests.RejectUnsupportedVersion;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
+    S: TMigrationStatus;
+begin
+  Db := NewFixture;
+  try
+    R := NewRegistry;
+    try
+      R.Add('change',1,2,['SELECT 1'],['SELECT 1']);
+      M := TSqliteMigrationManager.Create(Db,R,'test');
+      try
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,1);
+        Check(not S.HasHistory);
+        Db.Execute('PRAGMA user_version=0');
+        ExpectInspectError(Self,M,'Unsupported migration database version');
+        Db.Execute('PRAGMA user_version=1');
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,1);
+        Db.Execute('PRAGMA user_version=3');
+        ExpectInspectError(Self,M,'Unsupported migration database version');
+        Db.Execute('PRAGMA user_version=1');
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,1);
+      finally M.Free; end;
+    finally R.Free; end;
+  finally Db.Free; end;
+end;
+
+procedure TMigrationManagerTests.RejectWrongFamily;
+var Db: TSqlDataBase; R: TSqliteMigrationRegistry; M: TSqliteMigrationManager;
+    S: TMigrationStatus;
+begin
+  Db := NewFixture;
+  try
+    R := NewRegistry;
+    try
+      R.Add('change',1,2,['SELECT 1'],['SELECT 1']);
+      M := TSqliteMigrationManager.Create(Db,R,'test');
+      try
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,1);
+        Check(not S.HasHistory);
         Db.Execute('PRAGMA application_id=123');
-        Denied := False;
-        try S := M.Inspect; except on E: Exception do Denied := True; end;
-        Check(Denied,'Wrong family rejected');
+        ExpectInspectError(Self,M,'Wrong migration database family');
+        Db.Execute('PRAGMA application_id=1234567');
+        S := M.Inspect;
+        CheckEqual(S.CurrentVersion,1);
       finally M.Free; end;
     finally R.Free; end;
   finally Db.Free; end;

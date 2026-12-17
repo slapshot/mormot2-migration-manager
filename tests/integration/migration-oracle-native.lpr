@@ -12,6 +12,12 @@ const
   // using decimal UTF-8 byte length + colon framing and SHA-256.
   STEP_HASH = '7aa220776853eb18d956ab2c774745acf1ddaef2d91fd08990cee69e8495fd48';
   BASE_HASH = '836a81f7552704401de215403cc6fdab93825dd8ae3b1d7a6ffca96dd11777f8';
+  // Public ledger contract, not obtained from the engine.
+  LEDGER_DDL = 'CREATE TABLE SchemaMigration(ToVersion INTEGER PRIMARY KEY,'+
+    'FromVersion INTEGER NOT NULL,MigrationId TEXT NOT NULL UNIQUE,'+
+    'DefinitionHash TEXT NOT NULL,AppliedAtUtc TEXT NOT NULL,'+
+    'DurationMs INTEGER NOT NULL CHECK(DurationMs>=0),'+
+    'BuildId TEXT NOT NULL,CHECK(FromVersion<=ToVersion)) STRICT';
 
 type
   TPhysicalOracleTests = class(TSynTestCase)
@@ -98,6 +104,38 @@ begin
   except
     D.Free;
     raise;
+  end;
+end;
+
+// JSON object member order is not a semantic contract. Array order and
+// scalar types/values remain observable.
+function JsonEqual(A, B: TJSONData): Boolean;
+var I: Integer; Other: TJSONData;
+begin
+  if (A=nil) or (B=nil) then
+    Exit(A=B);
+  if A.JSONType<>B.JSONType then
+    Exit(False);
+  case A.JSONType of
+    jtObject:
+      begin
+        if A.Count<>B.Count then Exit(False);
+        for I:=0 to A.Count-1 do
+        begin
+          Other:=TJSONObject(B).Find(TJSONObject(A).Names[I]);
+          if (Other=nil) or not JsonEqual(A.Items[I],Other) then Exit(False);
+        end;
+        Result:=True;
+      end;
+    jtArray:
+      begin
+        if A.Count<>B.Count then Exit(False);
+        for I:=0 to A.Count-1 do
+          if not JsonEqual(A.Items[I],B.Items[I]) then Exit(False);
+        Result:=True;
+      end;
+  else
+    Result:=A.AsJSON=B.AsJSON;
   end;
 end;
 
@@ -234,7 +272,7 @@ begin
       Ref := ParseObject(RunChild([TRunArg(Python), TRunArg(Script), '--snapshot',
         TRunArg(FFixture+'/fixture.sqlite3')], LabelText+'.python', False));
       try
-        Must(Ref.AsJSON = R.AsJSON, LabelText + ': independent Python snapshot parity');
+        Must(JsonEqual(Ref,R), LabelText + ': independent Python snapshot parity');
       finally
         Ref.Free;
       end;
@@ -251,7 +289,7 @@ var E: TJSONData;
 begin
   E := GetJSON(Expected);
   try
-    Must(Actual.AsJSON = E.AsJSON, Msg);
+    Must(JsonEqual(Actual,E), Msg);
   finally
     E.Free;
   end;
@@ -265,11 +303,12 @@ begin
   begin
     N := A.Names[I];
     if N <> Excluded then
-      Must(A.Items[I].AsJSON = Field(B,N).AsJSON, 'unchanged field: ' + N);
+      Must(JsonEqual(A.Items[I],Field(B,N)), 'unchanged field: ' + N);
   end;
 end;
 
 procedure TPhysicalOracleTests.ValidCommon(S: TJSONObject; const Journal: string; Version: Integer);
+var Rows, Row: TJSONArray; I, Objects, Matching: Integer;
 begin
   EqualJson(Field(S,'application_id'), '1234567', 'application id');
   EqualJson(Field(S,'user_version'), IntToStr(Version), 'schema version');
@@ -279,6 +318,22 @@ begin
   EqualJson(Field(S,'child'), '[[1,2]]', 'child data');
   EqualJson(Field(S,'child_fk_definition'),
     '[[0,0,"Item","ItemID","ID","NO ACTION","NO ACTION","NONE"]]', 'FK definition');
+  Rows := AsArray(Field(S,'schema'));
+  Objects := 0;
+  Matching := 0;
+  for I:=0 to Rows.Count-1 do
+  begin
+    Row := AsArray(Rows.Items[I]);
+    if Row.Items[2].AsString='SchemaMigration' then
+    begin
+      Inc(Objects);
+      if (Row.Items[0].AsString='table') and
+         (Row.Items[1].AsString='SchemaMigration') and
+         (Row.Items[4].AsString=LEDGER_DDL) then
+        Inc(Matching);
+    end;
+  end;
+  Must((Objects=2) and (Matching=1), 'exact ledger schema and objects');
 end;
 
 procedure TPhysicalOracleTests.ValidLedger(Row: TJSONArray; ToV, FromV: Integer;
@@ -298,6 +353,7 @@ end;
 procedure TPhysicalOracleTests.ValidPlan(Plan: TJSONObject);
 var Steps: TJSONArray; Step: TJSONObject;
 begin
+  EqualJson(Field(Plan,'family'), '"migration-lab"', 'plan family');
   EqualJson(Field(Plan,'currentVersion'), '1', 'plan current');
   EqualJson(Field(Plan,'targetVersion'), '2', 'plan target');
   EqualJson(Field(Plan,'pending'), '1', 'plan pending');
@@ -348,7 +404,7 @@ begin
   ExpectedColumns := AsObject(Field(BeforeState,'columns').Clone);
   try
     AsArray(Field(ExpectedColumns,'Item')).Add(GetJSON('[2,"Score","INTEGER",1,"0",0]'));
-    Must(Field(AfterState,'columns').AsJSON=ExpectedColumns.AsJSON, 'exact committed columns');
+    Must(JsonEqual(Field(AfterState,'columns'),ExpectedColumns), 'exact committed columns');
   finally
     ExpectedColumns.Free;
   end;
@@ -356,7 +412,7 @@ begin
   try
     AfterOther := OtherSchema(AfterState,N2);
     try
-      Must((N1=1) and (N2=1) and (BeforeOther.AsJSON=AfterOther.AsJSON), 'other schema unchanged');
+      Must((N1=1) and (N2=1) and (JsonEqual(BeforeOther,AfterOther)), 'other schema unchanged');
     finally
       AfterOther.Free;
     end;
@@ -374,7 +430,7 @@ begin
   Must(Found, 'committed DDL');
   Ledger := AsArray(Field(AfterState,'ledger'));
   Must(Ledger.Count=2, 'committed ledger count');
-  Must(Ledger.Items[0].AsJSON=AsArray(Field(BeforeState,'ledger')).Items[0].AsJSON, 'baseline unchanged');
+  Must(JsonEqual(Ledger.Items[0],AsArray(Field(BeforeState,'ledger')).Items[0]), 'baseline unchanged');
   ValidLedger(AsArray(Ledger.Items[1]),2,1,'add-score',STEP_HASH);
 end;
 
@@ -419,6 +475,8 @@ begin
     Must(Cols.Count=2,'baseline column count');
     EqualJson(AsArray(Cols.Items[0]).Items[1],'"ID"','baseline ID column');
     EqualJson(AsArray(Cols.Items[1]).Items[1],'"Name"','baseline Name column');
+    EqualJson(Cols,'[[0,"ID","INTEGER",0,null,1],[1,"Name","TEXT",1,null,0]]',
+      'exact baseline Item columns');
     FailedPlan := Action('fail',Journal);
     ValidPlan(FailedPlan);
     FailedState := State('02-after-failure');
@@ -430,10 +488,12 @@ begin
     EqualJson(Field(AllowedState,'gate'),'[[1,1]]','allowed gate');
     AppliedPlan := Action('apply',Journal);
     ValidPlan(AppliedPlan);
-    Must(AppliedPlan.AsJSON=FailedPlan.AsJSON,'same retry plan');
+    Must(JsonEqual(AppliedPlan,FailedPlan),'same retry plan');
     AfterState := State('04-after-commit');
     ValidCommitted(BeforeState,AfterState,Journal);
     Replay := Action('replay',Journal);
+    EqualJson(Field(Replay,'family'),'"migration-lab"','replay family');
+    EqualJson(Field(Replay,'targetVersion'),'2','replay target');
     EqualJson(Field(Replay,'currentVersion'),'2','replay current');
     EqualJson(Field(Replay,'pending'),'0','replay pending');
     EqualJson(Field(Replay,'migrations'),'[]','replay steps');
