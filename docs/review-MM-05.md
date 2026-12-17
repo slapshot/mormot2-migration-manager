@@ -20,3 +20,56 @@ Healthy archive SHA-256 9d858ea5aec32e514b41fd87e5ec02361e00d6d114f3699c576abc2c
 ## Separate operator gates and diagnostic contract
 
 Run scripts/gate-mm05.sh for ordinary product testing; scripts/gate-mm05-review.sh only for explicit suite qualification (includes its own healthy control). Expected-negative product scenarios remain green when the contract is respected. Mutation execution logs remain unchanged and complete in build/evidence. Display a green PASS [EXPECTED FAILURE] only after verifying exact expected failed assertion totals, method/diagnostic, exit code, HeapTrc and binary hashes. Unexpected exit, surviving mutant, additional failed assertions, wrong diagnostics, build error, leak or other failed gate remains a nonzero failure, visible in red on shell; original run ANSI log and available heap log replayed on case failure. Ordinary gate output not suppressed. The presentation-only revised review script passed bash -n; the extracted classification checks replayed four real logs plus 20 negative variants (survival, timeout, extra failure, wrong diagnostic, leak), all expected outcomes and unexpected-error log replay verified. The revised full shell gate has not been rerun with FPC; no new Pascal source change. No Python removal or production pin promotion.
+
+
+## Operator runbook — repeat both gates
+
+The operator explicitly requested separate launches, ordinary product testing followed by suite qualification. Use the existing clean local feature checkout and the qualified reporting framework checkout (FPC 3.2.5, dynamic SQLite). Do not use a floating framework branch. The following workstation command checks the exact two script blobs rather than freezing a documentation-only HEAD. Both gates run sequentially; if the ordinary gate fails, qualification does not start. The review gate intentionally repeats the healthy control before building its isolated mutants, so running both incurs one extra healthy campaign. No concurrent launches against shared build output.
+
+```bash
+(
+set -Eeuo pipefail
+trap 'printf "\033[1;31mERROR line=%s: %s\033[0m\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+
+BASE="$HOME/MyProjects/Dev-Projects"
+cd "$BASE/components/mormot2-migration-manager"
+
+[[ "$(git branch --show-current)" == feature/mm-05-native-oracle ]]
+[[ -z "$(git status --porcelain)" ]]
+
+git pull --ff-only origin feature/mm-05-native-oracle
+git log -1 --oneline
+
+bash -n scripts/gate-mm05.sh
+bash -n scripts/gate-mm05-review.sh
+[[ "$(git hash-object scripts/gate-mm05.sh)" == ff28ba2d816114378073dfef4f94962dab892097 ]]
+[[ "$(git hash-object scripts/gate-mm05-review.sh)" == c75b35f6f635a941aa4a0b45853901117b02f44d ]]
+
+PIN=fb7f175d1e6ad398e6a66dda417a6ceef5a192c9
+MORMOT=""
+for candidate in "$BASE"/labs/mormot2-labs/build/mtpatch-ab.*/reporting; do
+  if [[ -d "$candidate" ]] &&
+     [[ "$(git -C "$candidate" rev-parse HEAD)" == "$PIN" ]] &&
+     [[ -z "$(git -C "$candidate" status --porcelain)" ]]; then
+    MORMOT="$candidate"
+    break
+  fi
+done
+[[ -n "$MORMOT" ]] || { echo "Clean reporting checkout not found" >&2; exit 1; }
+
+printf '\n===== PRODUCT TESTING =====\n'
+bash scripts/gate-mm05.sh "$MORMOT"
+
+printf '\n===== TEST SUITE QUALIFICATION =====\n'
+bash scripts/gate-mm05-review.sh "$MORMOT"
+)
+```
+
+Expected summaries:
+
+```text
+MM05_RESULT native_suite=PASS parity=PASS native=PASS python=PASS
+MM05_REVIEW_RESULT healthy=PASS killed=4 equivalent=PASS
+```
+
+All genuine product failures and unexpected qualification failures remain visible in red on the shell and return nonzero. Expected mutation failures are displayed as green PASS [EXPECTED FAILURE] only after the classification gates succeed; raw ANSI diagnostics remain in the archive. Send the outer MM05-REVIEW-*-analysis.tar.xz (including its nested healthy-control archive) and its .sha256, plus the separate first MM05-*-analysis.tar.xz and its .sha256. On failure, send the matching failure archive and checksum if produced; preflight failures before staging instead require the shell diagnostic. Everything remains in repository-local build/evidence/. This is a runbook, not evidence of a new run: the revised presentation gate still requires the actual workstation run.
