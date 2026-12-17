@@ -30,7 +30,7 @@ finish() {
   exit "$rc"
 }
 trap finish EXIT
-trap 'printf "ERROR line=%s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+trap 'printf "\033[1;31mERROR line=%s: %s\033[0m\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 heading() { printf '\033[1;36m%s\033[0m\n' "$*"; }
 heap_zero() { grep -Eq '^[[:space:]]*0 unfreed memory blocks[[:space:]]*:[[:space:]]*0[[:space:]]*$' "$1"; }
 HEAD=$(git rev-parse HEAD)
@@ -57,9 +57,11 @@ replace_line() {
   awk -v old="$old" -v new="$new" '$0==old {print new; n++; next} {print} END {if(n!=1) exit 1}' "$file" > "$file.tmp"
   mv "$file.tmp" "$file"
 }
-run_case() {
+run_case() (
   local name=$1 kind=$2 expected=$3 diagnostic=$4 dir src original cmd rc=0 start end
   dir="$OUT/work/$name"
+  # Replay the original colored log on ANY unexpected gate failure.
+  trap 'printf "\033[1;31mQUALIFICATION FAIL: %s (line %s)\033[0m\n" "$name" "$LINENO" >&2; if [[ -f "$OUT/$name/run.ansi.log" ]]; then cat "$OUT/$name/run.ansi.log" >&2; fi; if [[ -f "$OUT/$name/run.heap.log" ]]; then cat "$OUT/$name/run.heap.log" >&2; fi' ERR
   mkdir "$dir" "$OUT/$name"
   git archive "$HEAD" | tar -x -C "$dir"
   src="$dir/src/mormot.ext.migration.pas"
@@ -78,7 +80,7 @@ run_case() {
   [[ -s "$OUT/$name/mutation.diff" ]]
   heading "===== $name: BUILD ====="
   start=$(date +%s%N)
-  (cd "$dir"; bash scripts/build.sh tests) > "$OUT/$name/build.log" 2>&1 || { tail -60 "$OUT/$name/build.log"; return 1; }
+  (cd "$dir"; bash scripts/build.sh tests) > "$OUT/$name/build.log" 2>&1 || { cat "$OUT/$name/build.log"; return 1; }
   end=$(date +%s%N)
   printf '%s\tbuild\t%s\n' "$name" "$(((end-start)/1000000))" >> "$OUT/times.tsv"
   TEST="$dir/build/bin/migration-tests/migration-tests"
@@ -92,28 +94,44 @@ run_case() {
   printf -v command '%q ' timeout --kill-after=5 180 "$cmd"
   (cd "$OUT/$name/run"; HEAPTRC="log=$OUT/$name/run.heap.log" script --quiet --return --flush --command "exec $command" /dev/null </dev/null) > "$OUT/$name/run.ansi.log" 2>&1 || rc=$?
   end=$(date +%s%N)
-  cat "$OUT/$name/run.ansi.log"
   sed -E $'s/\033\\[[0-9;]*m//g;s/\r+$//' "$OUT/$name/run.ansi.log" > "$OUT/$name/run.log"
   printf '%s\t%s\t%s\n' "$name" "$kind" "$(((end-start)/1000000))" >> "$OUT/times.tsv"
   printf '%s\n' "$rc" > "$OUT/$name/exit-code.txt"
   [[ "$rc" == "$expected" ]]
   heap_zero "$OUT/$name/run.heap.log"
   if [[ "$expected" == 1 ]]; then
-    grep -Fq '! Some tests FAILED' "$OUT/$name/run.log"
-    if [[ "$kind" == native ]]; then
-      grep -F "$diagnostic" "$OUT/$name/run.log" | grep -Eq 'FAILED'
-    else
-      grep -Fq "$diagnostic" "$OUT/$name/run.log"
-      grep -Eq '^NATIVE_RESULT assertions=[1-9][0-9]* failed=[1-9][0-9]* cases_failed=[1-9][0-9]*$' "$OUT/$name/run.log"
-    fi
-    printf '%s\tKILLED\n' "$name" >> "$OUT/results.tsv"
+    grep -Fxq '! Some tests FAILED: please correct the code.' "$OUT/$name/run.log"
+    case "$name" in
+      family)
+        grep -Eq '^!  - Reject wrong family: 1 / 4 FAILED' "$OUT/$name/run.log"
+        grep -Eq '^Total assertions failed for all test suits: +1 / 124$' "$OUT/$name/run.log" ;;
+      version)
+        grep -Eq '^!  - Reject unsupported version: 2 / 6 FAILED' "$OUT/$name/run.log"
+        grep -Eq '^Total assertions failed for all test suits: +2 / 124$' "$OUT/$name/run.log" ;;
+      plan-family|replay-target)
+        local count=98
+        [[ "$name" != replay-target ]] || count=314
+        grep -Fxq "NATIVE_RESULT assertions=$count failed=2 cases_failed=4" "$OUT/$name/run.log"
+        grep -Eq "^Total assertions failed for all test suits: +2 / $count$" "$OUT/$name/run.log"
+        [[ "$(grep -Fc "! Raised Exception: $diagnostic" "$OUT/$name/run.log")" == 2 ]]
+        grep -Eq "^Delete journal: .* $diagnostic +! Physical oracle tests - Delete journal$" "$OUT/$name/run.log"
+        grep -Eq "^Wal journal: .* $diagnostic +! Physical oracle tests - Wal journal$" "$OUT/$name/run.log" ;;
+      *) exit 2 ;;
+    esac
   else
+    cat "$OUT/$name/run.ansi.log"
     python3 "$ROOT/scripts/preflight.py" --native-log "$OUT/$name/run.log"
-    printf '%s\tEQUIVALENT_PASS\n' "$name" >> "$OUT/results.tsv"
   fi
   sha256sum -c "$OUT/$name/binary.sha256"
   sha256sum -c "$OUT/oracle.sha256"
-}
+  if [[ "$expected" == 1 ]]; then
+    printf '%s\tKILLED\n' "$name" >> "$OUT/results.tsv"
+    printf '\033[1;32mPASS [EXPECTED FAILURE]: %s — defect detected; raw ANSI log: %s\033[0m\n' "$name" "$OUT/$name/run.ansi.log"
+  else
+    printf '%s\tEQUIVALENT_PASS\n' "$name" >> "$OUT/results.tsv"
+    printf '\033[1;32mPASS [EQUIVALENT]: %s\033[0m\n' "$name"
+  fi
+)
 printf 'case\tphase\twall_ms\n' > "$OUT/times.tsv"
 printf 'case\tclassification\n' > "$OUT/results.tsv"
 run_case family native 1 'Reject wrong family:'
