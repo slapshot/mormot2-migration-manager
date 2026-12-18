@@ -2,7 +2,7 @@
 
 [English](native-qualification-MM-06.md) · Italiano
 
-QUALIFICATO per lo scope registrato Linux x86_64 / FPC 3.2.5 / SQLite 3.54.1 su smoke, compatibilità bidirezionale, mutation testing e parallelismo (18 dicembre 2026). Nessuna modifica al codice di produzione (`src/*`); nessuna modifica alla baseline MM-05P (`scripts/gate-mm05-parallel.sh`).
+QUALIFICATO per lo scope registrato Linux x86_64 / FPC 3.2.5 / SQLite 3.54.1 su smoke e full, compatibilità bidirezionale, mutation testing e parallelismo (18 dicembre 2026). Nessuna modifica al codice di produzione (`src/*`); nessuna modifica alla baseline MM-05P (`scripts/gate-mm05-parallel.sh`).
 
 ## Adozione della patch ufficiale `TExternalProcess` (EP01-A7)
 
@@ -52,8 +52,16 @@ Gli script Python (`tests/integration/migration-oracle.py`, `tests/stress/migrat
 
 Tre campioni per livello di concorrenza; nessuna stima p95/p99.
 
+## Campagna FULL — verifica indipendente
+
+Run operatore al commit applicativo `8b68518cd4becf7328075490dfb716d48fe83350`, framework `9f0c138b68c6442b9071a0a0fb7922990f5e6aa7`. Archivio `MM06-full-20261218T171937Z-XrGw6pf0-analysis.tar.xz`, SHA-256 `2f4f53b562a6619c4597b886b7707a6d257bf6552fb000b2216b537b907d376f`; checksum, XZ, log e risultati JSON verificati indipendentemente. Esito `MM06_RESULT profile=full python_used=0 native_suite=PASS oracle_all=PASS compat=NOT_RUN stress=PASS`.
+
+154.249 asserzioni (13 preflight + 124 unit/contratti + 3.100 oracoli/crash + 151.012 stress), zero fallimenti. 64 workload, 2 spill crash, 12 race tutti verificati. 449 report HeapTrc senza blocchi residui; 16 log vuoti attesi per SIGKILL esclusi. Build 38,570 s; stress 215,083 s; somma fasi misurate 258,851 s. Compatibilità non ripetuta nel FULL; riportata PASS nella precedente smoke, archivio ancora da verificare indipendentemente.
+
+Milestone di sviluppo accettata dall'operatore per promozione dei nuovi gate nativi senza modifiche produttive. Non implica ritiro di Python, parità completa o release formale. Review Qwen e ChatGPT: gate storico, percorsi Python opzionali e duplicazioni JSON residui; chiudere parità/ritiro (MM-06R) e valutare JSON harness (MM-07) separatamente. Le evidenze smoke/mutation/parallel riportate sopra sono dichiarazioni della campagna precedente, da auditare separatamente.
+
 ## Limiti di scope e dipendenze residue
 
-- `MM_PROFILE=full` (78 scenari stress fino a 5M righe / 500 step / 8 worker) è implementato in `migration-stress-native` e `gate-mm06.sh`, ma in questa campagna è stato eseguito solo `MM_PROFILE=smoke` (18 scenari; `full` = `NOT_RUN`).
-- Gli script Python legacy restano nel repository come riferimento comparativo opzionale finché la revisione indipendente non ne autorizza la rimozione.
+- `MM_PROFILE=full` (78 stress) superato nella successiva campagna operatore documentata sopra.
+- Gli script Python restano come riferimenti comparativi; gate.sh e MM-05 storici richiedono ancora Python fino alla qualificazione del ritiro.
 - Strumenti di sistema ancora richiesti dai gate shell: `bash`, `flock`, `script`, `timeout`, `nm`, `tar`, `xz`, `sha256sum`, `/usr/bin/env`, `/usr/bin/time`, libreria di sistema `libsqlite3`.
