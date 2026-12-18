@@ -20,24 +20,28 @@ The extracted baseline (94a1713) passed standalone smoke/full campaigns on the t
 
 ## Quick start
 
-Requirements for the supplied gate: Linux x86_64, FPC 3.2.5, mORMot2 at the qualified revision `18b2c4628cd520324a22d1b39a57f7cdd1c9d0ff` (override the historical script default), Python 3, GNU time, binutils, git, Bash, flock, tar/xz. A SQLite library >=3.51.3 is required for the proposed WAL/multiprocess campaign. This is a conservative gate restriction, not a claim about all SQLite releases. The pinned upstream static unit expects 3.51.2; do not silently use that for these tests.
+Verified MM-06 profile: Linux x86_64, FPC 3.2.5, official mORMot2 at the pin below, dynamic SQLite 3.54.1. Requires Git, Bash, flock, script, timeout, binutils/nm, tar/xz, sha256sum, GNU time and libsqlite3; Python is not required by the MM-06 gates. Use a clean checkout at the exact pin; scripts do not download or patch dependencies.
 
 ```bash
-export MM_MORMOT_DIR=/absolute/path/to/mORMot2
+export MM_MORMOT_DIR=/absolute/path/to/clean/mORMot2
+export MM_MORMOT_SHA=9f0c138b68c6442b9071a0a0fb7922990f5e6aa7
 export FPC_BIN="$(command -v fpc)"
-export MM_MORMOT_SHA=18b2c4628cd520324a22d1b39a57f7cdd1c9d0ff
-# Candidate independent dynamic-library path:
 export MM_SQLITE_MODE=dynamic
-bash scripts/gate.sh
+bash scripts/gate-mm06.sh "$MM_MORMOT_DIR"
+# Full stress and recovery campaign:
+MM_PROFILE=full bash scripts/gate-mm06.sh "$MM_MORMOT_DIR"
 ```
 
-For the exact previously measured static profile, set `MM_SQLITE_MODE=static` and `MM_SQLITE_SOURCE_DIR` to an explicitly supplied, verified 3.51.3 mORMot source/object snapshot. The build checks manifest, effective source and object hash. No private sibling repository is required by the dynamic path; neither profile downloads or patches dependencies. See [compatibility](docs/compatibility.md).
+Run the separate suite qualification (mutation testing) and parallel gate sequentially:
 
 ```bash
-MM_PROFILE=full bash scripts/gate.sh
+bash scripts/gate-mm06-review.sh "$MM_MORMOT_DIR"
+bash scripts/gate-mm06-parallel.sh "$MM_MORMOT_DIR"
 ```
 
-Smoke and full archives: `build/evidence/MM-smoke.tar.xz` and `MM-full.tar.xz`. These contain private diagnostic evidence, not automatically publication-ready files. An optional reference binary runs the [cross-engine compatibility checks](docs/testing.md#reference-compatibility). Build outputs are separated by target; no generated file is versioned.
+Ordinary product testing does not inject mutants; unexpected failures remain visible and return nonzero. Full requires at least 5 GiB free for synthetic fixtures. An optional independently qualified reference executable via `MM_REFERENCE_BIN` enables bidirectional compatibility; when absent the gate reports NOT_RUN for that part. Private evidence and checksums are generated in `build/evidence/`. [MM-06 details](docs/native-qualification-MM-06.md).
+
+The historical `scripts/gate.sh` and MM-05 gates still require Python and remain available as comparative references. See [compatibility](docs/compatibility.md) for historical static profiles; these are not the MM-06 dynamic qualification.
 
 ## A small example
 
@@ -59,11 +63,9 @@ Generate a separate application with a pinned Git submodule: [external consumer 
 
 ## Testing strategy
 
-All Pascal unit and contract tests use the native mORMot2 framework, `mormot.core.test`, with `TSynTestsLogged`, `TSynTestCase`, `Check` and `CheckEqual`. The unfiltered runner registers both test classes: 14 published methods, 113 assertions. The gate checks every method, its exact assertion count, case subtotals, aggregate, success marker, process exit and zero unfreed HeapTrc blocks.
+Unit and contract tests use `mormot.core.test`, `TSynTestsLogged`, `TSynTestCase`, `Check` and `CheckEqual`. MM-06 uses native preflight, separate-process SQLite oracles, native crash recovery, stress and concurrency. The base suite has 124 assertions; the gate checks per-method counts, status, exit and HeapTrc on normal process exits. Suite qualification with intentional mutants is separate from ordinary product testing.
 
-Python is deliberately complementary: independent SQL verification, external process orchestration, physical DELETE/WAL database checks, deterministic SIGKILL recovery, compatibility, concurrency and stress. These checks do not replace the native Pascal tests; they independently verify the real compiled executables and database state.
-
-See [native tests and external oracles](docs/testing.md), [Italian testing documentation](docs/testing.it.md) and [MM-04-QA evidence](docs/evidence-MM-04-QA.md). Formatter selection is still open; see [formatting runbook](docs/formatting.md).
+Python remains in historical gates and optional comparison references until parity review and retirement. [MM-06 qualification and commands](docs/native-qualification-MM-06.md) · [Historical testing](docs/testing.md) · [Formatting](docs/formatting.md).
 
 ## Qualification status
 
@@ -75,7 +77,9 @@ See [native tests and external oracles](docs/testing.md), [Italian testing docum
 - MM-05 / MM-05P (17–18 December 2026): native physical DB oracle (`migration-oracle-native`, 358/418 assertions, 4/4 mutants killed) and isolated parallel execution qualification across 1/2/4 jobs (9 batches, 36 runs, 8,100 repeated assertions, 462 zero-leak HeapTrc gates; median 2,539 ms → 1,057 ms, 2.402x speedup at 4 jobs). [MM-05](docs/native-oracle-MM-05.md) · [MM-05P](docs/parallel-MM-05P.md).
 - MM-06 (18 December 2026): complete zero-Python native qualification (`scripts/gate-mm06.sh`, `gate-mm06-review.sh`, `gate-mm06-parallel.sh`) on official upstream mORMot2 `9f0c138b` (EP01-A7 `TExternalProcess.CallbackFailures`): native preflight + self-tests (13), native unit/contract tests (124), physical DB + 16 SIGKILL crash recovery (3,100), bidirectional compatibility (692), native stress/spill/concurrency smoke (3,898) — 7,827 total assertions, 0 leaks, 5/5 mutants killed + equivalent PASS, parallel 4-job speedup 2.195x (1,489 HeapTrc gates). Legacy Python scripts retained temporarily as comparative reference. [MM-06 qualification](docs/native-qualification-MM-06.md).
 
-Qualified profile: Linux x86-64, FPC 3.2.5, official upstream mORMot2 18b2c462, dynamic SQLite 3.54.1. PostgreSQL is planned; no PostgreSQL backend is available yet. Independent review, Debian 13, other compilers/platforms and a formal release remain pending.
+- MM-06 FULL (18 December): 154,249 assertions, 78 stress scenarios, 449 zero-leak HeapTrc reports; compatibility NOT_RUN in FULL, prior smoke reported PASS. Python retirement and JSON harness refactoring remain separate increments.
+
+Qualified MM-06 profile: Linux x86-64, FPC 3.2.5, official upstream mORMot2 9f0c138b68c6442b9071a0a0fb7922990f5e6aa7, dynamic SQLite 3.54.1. PostgreSQL is planned; no PostgreSQL backend is available yet. Independent review, Debian 13, other compilers/platforms and a formal release remain pending.
 
 ## Namespace
 
