@@ -4,6 +4,14 @@
 
 [MM-02](evidence-MM-02.md) ha qualificato la libreria standalone. [MM-03](evidence-MM-03.md) ha qualificato il consumer esterno di inventario. MM-04 ha qualificato separatamente l'integrazione nel prodotto alle revisioni registrate. [Stato della qualificazione](../README.it.md#stato-della-qualificazione)
 
+## Gate corrente MM-06
+
+Per compilazione e pin corrente vedi [README italiano](../README.it.md#compilazione-e-gate). Usare `scripts/gate-mm06.sh` per smoke/full, `scripts/gate-mm06-review.sh` per mutanti, `scripts/gate-mm06-parallel.sh` per parallelismo. Tutti senza Python obbligatorio. FULL: 154.249 asserzioni, 78 stress, 449 HeapTrc zero. [Evidenza e limiti MM-06](native-qualification-MM-06.it.md).
+
+## Metodologia storica MM-02–MM-05
+
+I conteggi, i comandi e i riferimenti Python seguenti documentano i gate storici, non il percorso MM-06 consigliato. Sono conservati per riproducibilità e confronto; ritiro Python non ancora completato.
+
 ## Test nativi
 
 `migration-tests.lpr` invoca `TSynTestsLogged.RunAsConsole` da `mormot.core.test`. Il gruppo pubblicato `Migration` registra le due classi `TSynTestCase` tramite `AddCase`. Il framework individua i metodi `published`, conta le asserzioni e restituisce exit 1 in caso di asserzione fallita o eccezione imprevista.
