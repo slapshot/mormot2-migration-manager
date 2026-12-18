@@ -258,7 +258,7 @@ Inside UpgradeInventory the caller configures FK/FULL, validates known schema an
 
 ## 11. Testing methodology
 
-Native Pascal tests use `mormot.core.test` (`TSynTestCase`, `TSynTestsLogged`, `Check`, `CheckEqual`). The gate independently verifies each published method and exact counts, not only exit status. Python is reserved for complementary external oracles and process orchestration. [MM-04-QA evidence](evidence-MM-04-QA.md).
+Native Pascal tests use `mormot.core.test` (`TSynTestCase`, `TSynTestsLogged`, `Check`, `CheckEqual`). The gate independently verifies each published method and exact counts, not only exit status. MM-06 adds native preflight, oracles, crash, stress and parallel gates without Python. The following table describes historical MM-02 qualification. Prior Python gates remain comparative references pending parity review and retirement. [MM-06](native-qualification-MM-06.md). [MM-04-QA evidence](evidence-MM-04-QA.md).
 
 The original unit test already verified rollback after DDL, DML and false postcondition. Physical DB tests were added to verify real process boundaries, recovery and large volumes rather than replace unit tests.
 
@@ -294,6 +294,8 @@ At 5M: ALTER + UPDATE all rows + UNIQUE index + postcondition + integrity/FK + l
 The benchmark binary uses -O2 and conditional instrumentation but not HeapTrc; ordinary release demo has no hooks. Each phase uses monotonic microsecond timestamps, recorded in preallocated memory and printed after Apply. Process wall/CPU/RSS include startup/teardown; Apply excludes seed/oracle. Medians of separate phases need not sum to total median. Repeat on actual hardware with identical durability/cache/SQLite source ID. No production SLA.
 
 ## 13. Build, compatibility and qualification
+
+For current use (MM-06, dynamic profile), follow the [quick start](../README.md#quick-start). `scripts/build.sh native-all` builds seven targets; use the three explicit MM-06 gates. The notes below refer to historical profiles.
 
 See [README](../README.md) and [compatibility](compatibility.md). Scripts build four independent output directories: native HeapTrc tests, instrumented bench, basic and multi-db ordinary demo. Linux x86_64 first; FPC 3.2.5 and exact mORMot2 pin. Static profile requires supplied verified 3.51.3 source/object snapshot, no private paths; dynamic profile uses NOSQLITE3STATIC and a compatible SQLite >=3.51.3. No download, no automatic patch. Gate smoke/full creates private tar.xz, including error marker on ordinary failure. Optional reference gate tests old→new and new→old on identical synthetic definitions, comparing oracle snapshots and hashes. The extraction preserves SQL, framing and exact ledger DDL; source equality checked after reversing namespace/define/comments. MM-02 standalone binary compatibility was demonstrated; original product compatibility remains separate.
 
