@@ -4,6 +4,14 @@ English · [Italiano](testing.it.md)
 
 [MM-02](evidence-MM-02.md) qualified the standalone library. [MM-03](evidence-MM-03.md) qualified the external inventory consumer. MM-04 qualified product integration separately at the recorded revisions. [Qualification status](../README.md#qualification-status)
 
+## Current MM-06 gate
+
+See [README](../README.md#quick-start) for the current pin and setup. Use `scripts/gate-mm06.sh` for smoke/full, `scripts/gate-mm06-review.sh` for mutants and `scripts/gate-mm06-parallel.sh` for parallelism. No mandatory Python in these gates. FULL: 154,249 assertions, 78 stress scenarios, 449 zero-leak HeapTrc gates. [Evidence and scope](native-qualification-MM-06.md).
+
+## Historical MM-02–MM-05 methodology
+
+The counts, commands and Python references below document historical gates, not the recommended MM-06 path. Retained for reproducibility and comparison; Python retirement is not complete.
+
 ## Native tests
 
 `migration-tests.lpr` calls `TSynTestsLogged.RunAsConsole` from `mormot.core.test`. Its published `Migration` group registers both `TSynTestCase` classes through `AddCase`. The framework discovers their published methods, counts assertions, and returns exit 1 for failed assertions or test exceptions.
