@@ -131,7 +131,10 @@ begin
         Db.Execute('PRAGMA foreign_keys=OFF');
         Denied := False;
         try M.Apply; except on E: Exception do
-          begin Denied := True; CheckEqual(E.Message,'Migration requires foreign keys'); end;
+          begin
+            Denied := True;
+            CheckEqual(E.Message,'Migration requires foreign keys');
+          end;
         end;
         Check(Denied);
         Check(not Db.TransactionActive);
@@ -139,7 +142,10 @@ begin
         Db.Execute('PRAGMA synchronous=NORMAL');
         Denied := False;
         try M.Apply; except on E: Exception do
-          begin Denied := True; CheckEqual(E.Message,'Migration requires synchronous FULL'); end;
+          begin
+            Denied := True;
+            CheckEqual(E.Message,'Migration requires synchronous FULL');
+          end;
         end;
         Check(Denied);
         Check(not Db.TransactionActive);
@@ -170,7 +176,10 @@ begin
         Denied := False;
         try R.Add('second',2,3,['SELECT 1'],['SELECT 1']);
         except on E: Exception do
-          begin Denied := True; CheckEqual(E.Message,'Migration registry sealed'); end;
+          begin
+            Denied := True;
+            CheckEqual(E.Message,'Migration registry sealed');
+          end;
         end;
         Check(Denied);
         CheckEqual(R.TargetVersion,2);
