@@ -1039,31 +1039,98 @@ begin
 end;
 
 procedure TPhysicalOracleTests.DeleteJournal;
-begin RunCase('delete'); end;
+begin
+  RunCase('delete');
+end;
+
 procedure TPhysicalOracleTests.WalJournal;
-begin RunCase('wal'); end;
+begin
+  RunCase('wal');
+end;
 
 { TPhysicalCrashDeleteTests }
 
-procedure TPhysicalCrashDeleteTests.BeforeDdl; begin RunCrashCase('delete', 'before-ddl'); end;
-procedure TPhysicalCrashDeleteTests.AfterDdl; begin RunCrashCase('delete', 'after-ddl'); end;
-procedure TPhysicalCrashDeleteTests.AfterDml; begin RunCrashCase('delete', 'after-dml'); end;
-procedure TPhysicalCrashDeleteTests.AfterValidation; begin RunCrashCase('delete', 'after-validation'); end;
-procedure TPhysicalCrashDeleteTests.AfterLedger; begin RunCrashCase('delete', 'after-ledger'); end;
-procedure TPhysicalCrashDeleteTests.AfterVersion; begin RunCrashCase('delete', 'after-version'); end;
-procedure TPhysicalCrashDeleteTests.BeforeCommit; begin RunCrashCase('delete', 'before-commit'); end;
-procedure TPhysicalCrashDeleteTests.AfterCommit; begin RunCrashCase('delete', 'after-commit'); end;
+procedure TPhysicalCrashDeleteTests.BeforeDdl;
+begin
+  RunCrashCase('delete', 'before-ddl');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterDdl;
+begin
+  RunCrashCase('delete', 'after-ddl');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterDml;
+begin
+  RunCrashCase('delete', 'after-dml');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterValidation;
+begin
+  RunCrashCase('delete', 'after-validation');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterLedger;
+begin
+  RunCrashCase('delete', 'after-ledger');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterVersion;
+begin
+  RunCrashCase('delete', 'after-version');
+end;
+
+procedure TPhysicalCrashDeleteTests.BeforeCommit;
+begin
+  RunCrashCase('delete', 'before-commit');
+end;
+
+procedure TPhysicalCrashDeleteTests.AfterCommit;
+begin
+  RunCrashCase('delete', 'after-commit');
+end;
 
 { TPhysicalCrashWalTests }
 
-procedure TPhysicalCrashWalTests.BeforeDdl; begin RunCrashCase('wal', 'before-ddl'); end;
-procedure TPhysicalCrashWalTests.AfterDdl; begin RunCrashCase('wal', 'after-ddl'); end;
-procedure TPhysicalCrashWalTests.AfterDml; begin RunCrashCase('wal', 'after-dml'); end;
-procedure TPhysicalCrashWalTests.AfterValidation; begin RunCrashCase('wal', 'after-validation'); end;
-procedure TPhysicalCrashWalTests.AfterLedger; begin RunCrashCase('wal', 'after-ledger'); end;
-procedure TPhysicalCrashWalTests.AfterVersion; begin RunCrashCase('wal', 'after-version'); end;
-procedure TPhysicalCrashWalTests.BeforeCommit; begin RunCrashCase('wal', 'before-commit'); end;
-procedure TPhysicalCrashWalTests.AfterCommit; begin RunCrashCase('wal', 'after-commit'); end;
+procedure TPhysicalCrashWalTests.BeforeDdl;
+begin
+  RunCrashCase('wal', 'before-ddl');
+end;
+
+procedure TPhysicalCrashWalTests.AfterDdl;
+begin
+  RunCrashCase('wal', 'after-ddl');
+end;
+
+procedure TPhysicalCrashWalTests.AfterDml;
+begin
+  RunCrashCase('wal', 'after-dml');
+end;
+
+procedure TPhysicalCrashWalTests.AfterValidation;
+begin
+  RunCrashCase('wal', 'after-validation');
+end;
+
+procedure TPhysicalCrashWalTests.AfterLedger;
+begin
+  RunCrashCase('wal', 'after-ledger');
+end;
+
+procedure TPhysicalCrashWalTests.AfterVersion;
+begin
+  RunCrashCase('wal', 'after-version');
+end;
+
+procedure TPhysicalCrashWalTests.BeforeCommit;
+begin
+  RunCrashCase('wal', 'before-commit');
+end;
+
+procedure TPhysicalCrashWalTests.AfterCommit;
+begin
+  RunCrashCase('wal', 'after-commit');
+end;
 
 { TPhysicalCompatibilityTests }
 
@@ -1083,39 +1150,71 @@ begin
 end;
 
 procedure TPhysicalCompatibilityTests.DeleteRefToCand;
-begin RunPair('delete', 'reference-to-candidate', True); end;
+begin
+  RunPair('delete', 'reference-to-candidate', True);
+end;
+
 procedure TPhysicalCompatibilityTests.DeleteCandToRef;
-begin RunPair('delete', 'candidate-to-reference', False); end;
+begin
+  RunPair('delete', 'candidate-to-reference', False);
+end;
+
 procedure TPhysicalCompatibilityTests.WalRefToCand;
-begin RunPair('wal', 'reference-to-candidate', True); end;
+begin
+  RunPair('wal', 'reference-to-candidate', True);
+end;
+
 procedure TPhysicalCompatibilityTests.WalCandToRef;
-begin RunPair('wal', 'candidate-to-reference', False); end;
+begin
+  RunPair('wal', 'candidate-to-reference', False);
+end;
 
 { Suites }
 
 procedure TPhysicalOracleSuite.PhysicalDatabase;
-begin AddCase(TPhysicalOracleTests); end;
+begin
+  AddCase(TPhysicalOracleTests);
+end;
 
 procedure TPhysicalCrashSuite.CrashRecoveryDelete;
-begin AddCase(TPhysicalCrashDeleteTests); end;
+begin
+  AddCase(TPhysicalCrashDeleteTests);
+end;
+
 procedure TPhysicalCrashSuite.CrashRecoveryWal;
-begin AddCase(TPhysicalCrashWalTests); end;
+begin
+  AddCase(TPhysicalCrashWalTests);
+end;
 
 procedure TPhysicalCrashDeleteSuite.CrashRecoveryDelete;
-begin AddCase(TPhysicalCrashDeleteTests); end;
+begin
+  AddCase(TPhysicalCrashDeleteTests);
+end;
 
 procedure TPhysicalCrashWalSuite.CrashRecoveryWal;
-begin AddCase(TPhysicalCrashWalTests); end;
+begin
+  AddCase(TPhysicalCrashWalTests);
+end;
 
 procedure TPhysicalCompatibilitySuite.BidirectionalCompatibility;
-begin AddCase(TPhysicalCompatibilityTests); end;
+begin
+  AddCase(TPhysicalCompatibilityTests);
+end;
 
 procedure TPhysicalAllSuite.PhysicalDatabase;
-begin AddCase(TPhysicalOracleTests); end;
+begin
+  AddCase(TPhysicalOracleTests);
+end;
+
 procedure TPhysicalAllSuite.CrashRecoveryDelete;
-begin AddCase(TPhysicalCrashDeleteTests); end;
+begin
+  AddCase(TPhysicalCrashDeleteTests);
+end;
+
 procedure TPhysicalAllSuite.CrashRecoveryWal;
-begin AddCase(TPhysicalCrashWalTests); end;
+begin
+  AddCase(TPhysicalCrashWalTests);
+end;
 
 procedure WriteCrashSummary(const Root: string; IncludeDelete, IncludeWal: Boolean);
 var
