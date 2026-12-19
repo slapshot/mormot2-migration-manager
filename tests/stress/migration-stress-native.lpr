@@ -947,7 +947,11 @@ begin
       else Result.Add('recovery_oracle_us', TJSONNull.Create);
       Result.Add('size_before', SizeBefore); SizeBefore := nil;
       Result.Add('size_after', SizeAfter); SizeAfter := nil;
-      if FailedRes <> nil then begin Result.Add('failed', FailedRes); FailedRes := nil; end
+      if FailedRes <> nil then
+      begin
+        Result.Add('failed', FailedRes);
+        FailedRes := nil;
+      end
       else Result.Add('failed', TJSONNull.Create);
       Result.Add('apply', MeasuredRes); MeasuredRes := nil;
       Result.Add('replay', ReplayRes); ReplayRes := nil;
@@ -1469,20 +1473,34 @@ end;
 { Suites }
 
 procedure TStressWorkloadsSuite.Workloads;
-begin AddCase(TStressWorkloadsTests); end;
+begin
+  AddCase(TStressWorkloadsTests);
+end;
 
 procedure TStressSpillSuite.SpillCrash;
-begin AddCase(TStressSpillCrashTests); end;
+begin
+  AddCase(TStressSpillCrashTests);
+end;
 
 procedure TStressRaceSuite.ConcurrencyRace;
-begin AddCase(TStressConcurrencyTests); end;
+begin
+  AddCase(TStressConcurrencyTests);
+end;
 
 procedure TStressAllSuite.Workloads;
-begin AddCase(TStressWorkloadsTests); end;
+begin
+  AddCase(TStressWorkloadsTests);
+end;
+
 procedure TStressAllSuite.SpillCrash;
-begin AddCase(TStressSpillCrashTests); end;
+begin
+  AddCase(TStressSpillCrashTests);
+end;
+
 procedure TStressAllSuite.ConcurrencyRace;
-begin AddCase(TStressConcurrencyTests); end;
+begin
+  AddCase(TStressConcurrencyTests);
+end;
 
 procedure WriteProvenance(const StagingDir, Binary, Profile: string);
 var
